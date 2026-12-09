@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paper Plane — React</title>
+  <script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7/babel.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
+      --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    body {
+      font-family: var(--font-sans);
+      background: #0a0f1a;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 20px;
+    }
+
+    #root {
+      width: 100%;
+      max-width: 1000px;
+      aspect-ratio: 5/3;
+    }
+
+    .game-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.05),
+        0 32px 80px -20px rgba(0,0,0,0.6),
+        inset 0 1px 0 rgba(255,255,255,0.03);
+    }
+
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    .ui-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: auto;
+    }
+
+    .stat-card {
+      background: linear-gradient(135deg, rgba(15,23,42,0.92), rgba(15,23,42,0.78));
+      border: 1px solid rgba(148,163,184,0.12);
+      border-radius: 12px;
+      padding: 14px 20px;
+      backdrop-filter: blur(12px);
+      min-width: 120px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px -8px rgba(0,0,0,0.4);
+      border-color: rgba(148,163,184,0.2);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(148,163,184,0.6);
+      margin-bottom: 4px;
+      font-family: var(--font-mono);
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: #f8fafc;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-value.accent { color: #22d3ee; }
+    .stat-value.warn { color: #fbbf24; }
+    .stat-value.danger { color: #f87171; }
+
+    .wind-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .wind-arrow {
+      font-size: 18px;
+      font-weight: 700;
+      color: #22d3ee;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: inline-block;
+    }
+
+    .instructions {
+      position: absolute;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, rgba(15,23,42,0.95), rgba(15,23,42,0.85));
+      border: 1px solid rgba(148,163,184,0.15);
+      padding: 14px 32px;
+      border-radius: 100px;
+      backdrop-filter: blur(12px);
+      font-size: 13px;
+      font-weight: 400;
+      color: rgba(203,213,225,0.8);
+      text-align: center;
+      pointer-events: auto;
+      animation: pulse 2.5s ease-in-out infinite;
+      white-space: nowrap;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+
+    .instructions kbd {
+      background: rgba(148,163,184,0.15);
+      border: 1px solid rgba(148,163,184,0.2);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: #e2e8f0;
+      margin: 0 2px;
+    }
+
+    .game-over-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, rgba(15,23,42,0.98) 0%, rgba(10,15,26,1) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+      z-index: 20;
+    }
+
+    .game-over-overlay.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .game-over-content {
+      text-align: center;
+      transform: scale(0.9) translateY(20px);
+      transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .game-over-overlay.visible .game-over-content {
+      transform: scale(1) translateY(0);
+    }
+
+    .game-over-icon {
+      font-size: 48px;
+      line-height: 1;
+      margin-bottom: 8px;
+      animation: bounce 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes bounce {
+      0% { transform: scale(0.3) rotate(-15deg); opacity: 0; }
+      50% { transform: scale(1.1) rotate(5deg); }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .game-over-title {
+      font-size: 28px;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .game-over-subtitle {
+      font-size: 15px;
+      color: rgba(148,163,184,0.7);
+      margin-bottom: 24px;
+      font-weight: 400;
+    }
+
+    .final-distance {
+      font-size: 64px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      background: linear-gradient(135deg, #22d3ee 0%, #a855f7 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+      margin: 8px 0 24px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .best-distance {
+      font-size: 14px;
+      color: rgba(148,163,184,0.5);
+      margin-bottom: 32px;
+      font-family: var(--font-mono);
+    }
+
+    .best-distance.new-record {
+      color: #22d3ee;
+      animation: recordPulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes recordPulse {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+
+    .restart-btn {
+      background: linear-gradient(135deg, #0ea5e9 0%, #22d3ee 100%);
+      color: #0c1a2a;
+      border: none;
+      padding: 16px 48px;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: var(--font-sans);
+      border-radius: 100px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow:
+        0 4px 20px -4px rgba(14,165,233,0.5),
+        0 0 0 1px rgba(14,165,233,0.1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .restart-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.3) 0%, transparent 50%);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .restart-btn:hover {
+      transform: translateY(-3px);
+      box-shadow:
+        0 8px 32px -8px rgba(14,165,233,0.6),
+        0 0 0 1px rgba(14,165,233,0.2);
+    }
+
+    .restart-btn:hover::before { opacity: 1; }
+    .restart-btn:active { transform: translateY(-1px); }
+    .restart-btn:focus-visible {
+      outline: 2px solid #22d3ee;
+      outline-offset: 3px;
+    }
+
+    .screen-shake {
+      animation: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); }
+      20%, 40%, 60%, 80% { transform: translateX(4px); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .screen-shake { animation: none; }
+      .instructions { animation: none; opacity: 1; }
+      .game-over-icon { animation: none; }
+      .restart-btn { transition: none; }
+      .stat-card { transition: none; }
+    }
+
+    @media (max-width: 768px) {
+      body { padding: 12px; }
+      .hud { top: 12px; left: 12px; right: 12px; }
+      .stat-card { padding: 10px 14px; min-width: 90px; }
+      .stat-value { font-size: 18px; }
+      .instructions { bottom: 16px; padding: 10px 20px; font-size: 12px; }
+      .game-over-title { font-size: 24px; }
+      .final-distance { font-size: 48px; }
+      .restart-btn { padding: 14px 40px; font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useRef, useEffect, useCallback, useMemo } = React;
+
+    // ============================================
+    // CONFIGURATION
+    // ============================================
+    const CONFIG = {
+      gravity: 0.35,
+      airResistance: 0.992,
+      groundFriction: 0.85,
+      windStrength: 0.15,
+      windChangeInterval: 3000,
+      planeWidth: 30,
+      planeHeight: 12,
+      boostForce: -5.5,
+      boostCooldown: 120,
+      launchVx: 10,
+      launchVy: -2,
+      minVx: 6,
+      maxVx: 14,
+      obstacleGap: 180,
+      obstacleWidth: 70,
+      obstacleDistances: [1500, 2000, 2500, 3000],
+      firstObstacleX: 1500,
+      cycleDistance: 12500,
+      particleCount: { trail: 2, boost: 4, crash: 20, bounce: 5 },
+    };
+
+    // ============================================
+    // UTILITIES
+    // ============================================
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const lerpColor = (c1, c2, t) => {
+      const r1 = parseInt(c1.slice(1, 3), 16), g1 = parseInt(c1.slice(3, 5), 16), b1 = parseInt(c1.slice(5, 7), 16);
+      const r2 = parseInt(c2.slice(1, 3), 16), g2 = parseInt(c2.slice(3, 5), 16), b2 = parseInt(c2.slice(5, 7), 16);
+      const r = Math.round(r1 + (r2 - r1) * t);
+      const g = Math.round(g1 + (g2 - g1) * t);
+      const b = Math.round(b1 + (b2 - b1) * t);
+      return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+    };
+
+    const getTimeColors = (timeOfDay, height, width) => {
+      const t = timeOfDay;
+      let phase = 0;
+      if (t < 0.25) phase = t / 0.25;
+      else if (t < 0.35) phase = (t - 0.25) / 0.1;
+      else if (t < 0.65) phase = 1;
+      else if (t < 0.75) phase = 1 - (t - 0.65) / 0.1;
+      else phase = 0;
+
+      const sunY = height * 0.3 + Math.sin(t * Math.PI * 2) * height * 0.25;
+      const sunX = width * 0.85;
+      const starAlpha = Math.max(0, 1 - phase * 2);
+
+      return {
+        skyTop: lerpColor('#1a1a3e', '#4A90D9', phase),
+        skyMid: lerpColor('#0d0d2b', '#87CEEB', phase),
+        skyBot: lerpColor('#1a1a3e', '#E0F6FF', phase),
+        sunX, sunY,
+        sunColor: phase > 0.5 ? '#FFD700' : '#FFEB3B',
+        moonColor: '#e8e8f0',
+        cloudColor: lerpColor('#2a2a4a', '#ffffff', phase),
+        cloudOpacity: 0.4 + 0.4 * phase,
+        groundTop: lerpColor('#1a3a1a', '#8FBC8F', phase),
+        groundMid: lerpColor('#0d2b0d', '#6B8E23', phase),
+        groundBot: lerpColor('#0a1f0a', '#556B2F', phase),
+        grassColor: lerpColor('#0d2b0d', '#5D8A2E', phase),
+        trunkColor: lerpColor('#2d1b0e', '#4A2F1A', phase),
+        foliageDark: lerpColor('#0d250d', '#2D5A27', phase),
+        foliageLight: lerpColor('#1a4a1a', '#4A9E3A', phase),
+        starAlpha,
+        isNight: phase > 0.5,
+      };
+    };
+
+    // ============================================
+    // CUSTOM HOOKS
+    // ============================================
+
+    // Game state management
+    function useGameState(width, height) {
+      const [state, setState] = useState(() => ({
+        plane: { x: 100, y: height / 2, vx: 0, vy: 0, angle: 0, flying: false, stopped: false },
+        camera: { x: 0 },
+        distance: 0,
+        bestDistance: parseInt(localStorage.getItem('paperPlaneBest') || '0', 10),
+        wind: 0,
+        windTarget: 0,
+        particles: [],
+        clouds: [],
+        stars: [],
+        obstacles: [],
+        groundY: height - 80,
+        gameOver: false,
+        lastBoost: 0,
+        gameStarted: false,
+        nextObstacleX: 0,
+        obstaclePatternIndex: 0,
+        timeOfDay: 0,
+        screenShake: 0,
+        newRecord: false,
+      }));
+
+      const initClouds = useCallback((w) => {
+        const clouds = [];
+        for (let i = 0; i < 8; i++) {
+          clouds.push({
+            x: Math.random() * (w * 3),
+            y: 60 + Math.random() * 200,
+            size: 40 + Math.random() * 60,
+            speed: 0.1 + Math.random() * 0.3,
+            opacity: 0.4 + Math.random() * 0.4,
+          });
+        }
+        return clouds;
+      }, []);
+
+      const initStars = useCallback((w) => {
+        const stars = [];
+        for (let i = 0; i < 100; i++) {
+          stars.push({
+            x: Math.random() * (w * 5),
+            y: Math.random() * 200,
+            size: Math.random() * 1.5 + 0.5,
+            twinkle: Math.random() * Math.PI * 2,
+            speed: 0.02 + Math.random() * 0.03,
+          });
+        }
+        return stars;
+      }, []);
+
+      const spawnObstaclePair = useCallback((stateRef) => {
+        const minGapY = 100;
+        const maxGapY = stateRef.current.groundY - 100;
+        const gapCenter = minGapY + Math.random() * (maxGapY - minGapY);
+        const halfGap = CONFIG.obstacleGap / 2;
+
+        stateRef.current.obstacles.push({
+          x: stateRef.current.nextObstacleX,
+          topHeight: gapCenter - halfGap,
+          bottomY: gapCenter + halfGap,
+          bottomHeight: stateRef.current.groundY - (gapCenter + halfGap),
+          passed: false,
+        });
+
+        const spacing = CONFIG.obstacleDistances[stateRef.current.obstaclePatternIndex];
+        stateRef.current.nextObstacleX += spacing;
+        stateRef.current.obstaclePatternIndex = (stateRef.current.obstaclePatternIndex + 1) % CONFIG.obstacleDistances.length;
+      }, []);
+
+      const initObstacles = useCallback((stateRef) => {
+        stateRef.current.obstacles = [];
+        stateRef.current.nextObstacleX = CONFIG.firstObstacleX;
+        stateRef.current.obstaclePatternIndex = 0;
+        for (let i = 0; i < 10; i++) {
+          spawnObstaclePair(stateRef);
+        }
+      }, [spawnObstaclePair]);
+
+      const resetGame = useCallback((stateRef, w, h) => {
+        stateRef.current.plane = { x: 100, y: h / 2, vx: 0, vy: 0, angle: 0, flying: false, stopped: false };
+        stateRef.current.camera = { x: 0 };
+        stateRef.current.distance = 0;
+        stateRef.current.particles = [];
+        stateRef.current.obstacles = [];
+        stateRef.current.gameOver = false;
+        stateRef.current.gameStarted = false;
+        stateRef.current.lastBoost = 0;
+        stateRef.current.timeOfDay = 0;
+        stateRef.current.screenShake = 0;
+        stateRef.current.newRecord = false;
+        stateRef.current.wind = 0;
+        stateRef.current.windTarget = 0;
+        initObstacles(stateRef);
+      }, [initObstacles]);
+
+      return { state, setState, initClouds, initStars, spawnObstaclePair, initObstacles, resetGame };
+    }
+
+    // Input handling
+    function useInput(stateRef, startGame, doBoost) {
+      useEffect(() => {
+        const handleKeyDown = (e) => {
+          if (e.key === 'ArrowUp' || e.key === ' ' || e.key === 'w' || e.key === 'W') {
+            e.preventDefault();
+            if (!stateRef.current.gameStarted) {
+              startGame();
+            } else {
+              doBoost();
+            }
+          }
+          if (e.key === 'Enter' && stateRef.current.gameOver) {
+            // Restart handled by button
+          }
+        };
+
+        const handlePointerDown = (e) => {
+          if (stateRef.current.gameOver) return;
+          if (!stateRef.current.gameStarted) {
+            startGame();
+          } else if (stateRef.current.plane.flying && !stateRef.current.plane.stopped) {
+            doBoost();
+          }
+          e.preventDefault();
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('mousedown', handlePointerDown);
+        window.addEventListener('touchstart', handlePointerDown, { passive: false });
+
+        return () => {
+          window.removeEventListener('keydown', handleKeyDown);
+          window.removeEventListener('mousedown', handlePointerDown);
+          window.removeEventListener('touchstart', handlePointerDown);
+        };
+      }, [stateRef, startGame, doBoost]);
+    }
+
+    // Wind system
+    function useWind(stateRef) {
+      useEffect(() => {
+        const updateWind = () => {
+          stateRef.current.windTarget = (Math.random() - 0.5) * 2 * CONFIG.windStrength;
+        };
+        updateWind();
+        const interval = setInterval(updateWind, CONFIG.windChangeInterval);
+        return () => clearInterval(interval);
+      }, [stateRef]);
+    }
+
+    // Physics & game loop
+    function useGameLoop(stateRef, setState, width, height, spawnObstaclePair) {
+      const frameRef = useRef(0);
+      const lastTimeRef = useRef(0);
+
+      const updatePhysics = useCallback(() => {
+        const s = stateRef.current;
+        if (!s.plane.flying || s.plane.stopped) return;
+
+        // Wind
+        s.plane.vy += s.wind * 0.5;
+
+        // Gravity
+        s.plane.vy += CONFIG.gravity;
+
+        // Air resistance
+        s.plane.vx *= CONFIG.airResistance;
+        s.plane.vy *= CONFIG.airResistance;
+
+        // Clamp horizontal velocity
+        if (s.plane.vx < CONFIG.minVx) s.plane.vx = CONFIG.minVx;
+        if (s.plane.vx > CONFIG.maxVx) s.plane.vx = CONFIG.maxVx;
+
+        // Update position
+        s.plane.x += s.plane.vx;
+        s.plane.y += s.plane.vy;
+
+        // Angle (always forward-facing)
+        const refVx = 10;
+        s.plane.angle = Math.atan2(s.plane.vy, refVx);
+
+        // Ground collision
+        if (s.plane.y >= s.groundY - 10) {
+          s.plane.y = s.groundY - 10;
+          if (Math.abs(s.plane.vx) > 1.5) {
+            s.plane.vx *= CONFIG.groundFriction;
+            s.plane.vy = -Math.abs(s.plane.vy) * 0.3;
+            // Bounce particles
+            for (let i = 0; i < CONFIG.particleCount.bounce; i++) {
+              s.particles.push({
+                x: s.plane.x,
+                y: s.plane.y,
+                vx: (Math.random() - 0.5) * 4,
+                vy: -Math.random() * 3 - 1,
+                size: 2 + Math.random() * 4,
+                life: 0.8,
+                color: `hsl(${30 + Math.random() * 20}, 70%, ${40 + Math.random() * 30}%)`,
+                type: 'bounce',
+              });
+            }
+          } else {
+            s.plane.vx = 0;
+            s.plane.vy = 0;
+            s.plane.stopped = true;
+            s.plane.flying = false;
+            endGame();
+            return;
+          }
+        }
+
+        // Ceiling collision
+        if (s.plane.y < 20) {
+          s.plane.y = 20;
+          s.plane.vy = Math.abs(s.plane.vy) * 0.5;
+        }
+
+        // Camera
+        s.camera.x = Math.max(0, s.plane.x - 150);
+
+        // Distance
+        s.distance = Math.floor(s.plane.x / 10);
+
+        // Day/night cycle
+        s.timeOfDay = (s.plane.x / CONFIG.cycleDistance) % 1;
+
+        // Wind interpolation
+        s.wind += (s.windTarget - s.wind) * 0.02;
+
+        // Particles
+        addTrailParticles(s);
+        updateParticles(s);
+        updateClouds(s);
+        updateObstacles(s, width);
+
+        // Screen shake decay
+        if (s.screenShake > 0) {
+          s.screenShake *= 0.9;
+          if (s.screenShake < 0.5) s.screenShake = 0;
+        }
+
+        // Trigger re-render
+        setState({ ...s });
+      }, [stateRef, setState, width]);
+
+      const addTrailParticles = (s) => {
+        if (!s.plane.flying) return;
+        const speed = Math.sqrt(s.plane.vx ** 2 + s.plane.vy ** 2);
+        if (speed > 5) {
+          for (let i = 0; i < CONFIG.particleCount.trail; i++) {
+            s.particles.push({
+              x: s.plane.x + (Math.random() - 0.5) * 10,
+              y: s.plane.y + (Math.random() - 0.5) * 10,
+              vx: -s.plane.vx * 0.1 + (Math.random() - 0.5) * 0.5,
+              vy: -s.plane.vy * 0.1 + (Math.random() - 0.5) * 0.5,
+              size: 3 + Math.random() * 3,
+              life: 1,
+              color: `hsl(${200 + Math.random() * 30}, 60%, ${50 + Math.random() * 30}%)`,
+              type: 'trail',
+            });
+          }
+        }
+      };
+
+      const updateParticles = (s) => {
+        for (let i = s.particles.length - 1; i >= 0; i--) {
+          const p = s.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.05;
+          p.life -= 0.02;
+          p.size *= 0.98;
+          if (p.life <= 0 || p.size < 0.5) {
+            s.particles.splice(i, 1);
+          }
+        }
+      };
+
+      const updateClouds = (s) => {
+        s.clouds.forEach(cloud => {
+          cloud.x -= cloud.speed;
+          if (cloud.x + cloud.size < s.camera.x - 100) {
+            cloud.x = s.camera.x + width + cloud.size;
+            cloud.y = 60 + Math.random() * 200;
+          }
+        });
+      };
+
+      const updateObstacles = (s, w) => {
+        const cameraLeft = s.camera.x - 100;
+        for (let i = s.obstacles.length - 1; i >= 0; i--) {
+          if (s.obstacles[i].x + CONFIG.obstacleWidth < cameraLeft) {
+            s.obstacles.splice(i, 1);
+          }
+        }
+
+        const cameraRight = s.camera.x + w + 200;
+        while (s.nextObstacleX < cameraRight) {
+          spawnObstaclePair(s);
+        }
+
+        if (s.plane.flying && !s.plane.stopped) {
+          checkObstacleCollisions(s);
+        }
+      };
+
+      const checkObstacleCollisions = (s) => {
+        const planeRadius = 18;
+        const px = s.plane.x;
+        const py = s.plane.y;
+
+        for (const obs of s.obstacles) {
+          if (px + planeRadius > obs.x && px - planeRadius < obs.x + CONFIG.obstacleWidth) {
+            if (py - planeRadius < obs.topHeight) {
+              hitObstacle(s);
+              return;
+            }
+            if (py + planeRadius > obs.bottomY) {
+              hitObstacle(s);
+              return;
+            }
+          }
+        }
+      };
+
+      const hitObstacle = (s) => {
+        s.plane.flying = false;
+        s.plane.stopped = true;
+        s.gameOver = true;
+        s.screenShake = 10;
+
+        // Crash particles
+        for (let i = 0; i < CONFIG.particleCount.crash; i++) {
+          s.particles.push({
+            x: s.plane.x,
+            y: s.plane.y,
+            vx: (Math.random() - 0.5) * 12,
+            vy: (Math.random() - 0.5) * 12 - 3,
+            size: 5 + Math.random() * 8,
+            life: 1.2,
+            color: `hsl(${Math.random() * 60}, 80%, ${40 + Math.random() * 30}%)`,
+            type: 'crash',
+          });
+        }
+
+        endGame();
+      };
+
+      const endGame = () => {
+        const s = stateRef.current;
+        if (s.distance > s.bestDistance) {
+          s.bestDistance = s.distance;
+          s.newRecord = true;
+          localStorage.setItem('paperPlaneBest', s.bestDistance.toString());
+        }
+      };
+
+      const startGame = useCallback(() => {
+        const s = stateRef.current;
+        if (s.gameStarted || s.gameOver) return;
+        s.gameStarted = true;
+        s.plane.flying = true;
+        s.plane.vx = CONFIG.launchVx;
+        s.plane.vy = CONFIG.launchVy;
+        s.plane.angle = Math.atan2(CONFIG.launchVy, CONFIG.launchVx);
+        setState({ ...s });
+      }, [stateRef, setState]);
+
+      const doBoost = useCallback(() => {
+        const s = stateRef.current;
+        const now = Date.now();
+        if (now - s.lastBoost < CONFIG.boostCooldown) return;
+        if (!s.plane.flying || s.plane.stopped) return;
+
+        s.plane.vy += CONFIG.boostForce;
+        s.lastBoost = now;
+
+        // Boost particles
+        for (let i = 0; i < CONFIG.particleCount.boost; i++) {
+          s.particles.push({
+            x: s.plane.x + (Math.random() - 0.5) * 15,
+            y: s.plane.y + 10 + Math.random() * 5,
+            vx: (Math.random() - 0.5) * 2 - s.plane.vx * 0.1,
+            vy: Math.random() * 2 + 1,
+            size: 4 + Math.random() * 4,
+            life: 0.6,
+            color: `hsl(${200 + Math.random() * 40}, 70%, ${50 + Math.random() * 30}%)`,
+            type: 'boost',
+          });
+        }
+
+        // Haptic feedback
+        if (navigator.vibrate) navigator.vibrate(15);
+
+        setState({ ...s });
+      }, [stateRef, setState]);
+
+      const handleRestart = useCallback(() => {
+        const s = stateRef.current;
+        resetGame(s, width, height);
+        setState({ ...s });
+      }, [stateRef, setState, width, height]);
+
+      // Game loop
+      useEffect(() => {
+        const loop = (time) => {
+          if (!lastTimeRef.current) lastTimeRef.current = time;
+          const delta = time - lastTimeRef.current;
+          lastTimeRef.current = time;
+
+          updatePhysics();
+          frameRef.current = requestAnimationFrame(loop);
+        };
+
+        frameRef.current = requestAnimationFrame(loop);
+        return () => cancelAnimationFrame(frameRef.current);
+      }, [updatePhysics]);
+
+      return { startGame, doBoost, handleRestart };
+    }
+
+    // ============================================
+    // RENDER COMPONENTS
+    // ============================================
+
+    function Sky({ ctx, width, height, timeOfDay, camera, isNight }) {
+      const c = getTimeColors(timeOfDay, height, width);
+
+      // Sky gradient
+      const grad = ctx.createLinearGradient(0, 0, 0, height);
+      grad.addColorStop(0, c.skyTop);
+      grad.addColorStop(0.5, c.skyMid);
+      grad.addColorStop(1, c.skyBot);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Sun/Moon
+      ctx.globalAlpha = c.isNight ? 1 : 0.9;
+      ctx.fillStyle = c.isNight ? c.moonColor : c.sunColor;
+      ctx.beginPath();
+      ctx.arc(c.sunX, c.sunY, c.isNight ? 24 : 30, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sun glow
+      if (!c.isNight) {
+        const glowGrad = ctx.createRadialGradient(c.sunX, c.sunY, 0, c.sunX, c.sunY, 60);
+        glowGrad.addColorStop(0, 'rgba(255, 235, 59, 0.25)');
+        glowGrad.addColorStop(1, 'rgba(255, 235, 59, 0)');
+        ctx.fillStyle = glowGrad;
+        ctx.beginPath();
+        ctx.arc(c.sunX, c.sunY, 60, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function Stars({ ctx, width, height, stars, camera, starAlpha }) {
+      if (starAlpha < 0.05) return;
+
+      stars.forEach(star => {
+        const screenX = star.x - camera.x * 0.1;
+        if (screenX > -10 && screenX < width + 10) {
+          const alpha = starAlpha * (0.3 + 0.5 * Math.sin(Date.now() * 0.001 * star.speed + star.twinkle));
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = '#fff';
+          ctx.beginPath();
+          ctx.arc(screenX, star.y, star.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    function Clouds({ ctx, width, clouds, camera, cloudColor, cloudOpacity }) {
+      clouds.forEach(cloud => {
+        const screenX = cloud.x - camera.x * 0.3;
+        if (screenX > -cloud.size - 50 && screenX < width + cloud.size + 50) {
+          ctx.globalAlpha = cloudOpacity * cloud.opacity;
+          ctx.fillStyle = cloudColor;
+          const s = cloud.size;
+          ctx.beginPath();
+          ctx.arc(screenX, cloud.y, s * 0.5, 0, Math.PI * 2);
+          ctx.arc(screenX + s * 0.4, cloud.y - s * 0.2, s * 0.4, 0, Math.PI * 2);
+          ctx.arc(screenX + s * 0.7, cloud.y, s * 0.45, 0, Math.PI * 2);
+          ctx.arc(screenX + s * 0.3, cloud.y + s * 0.15, s * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    function Ground({ ctx, width, height, groundY, camera, distance, colors, isNight }) {
+      // Ground gradient
+      const groundGrad = ctx.createLinearGradient(0, groundY, 0, height);
+      groundGrad.addColorStop(0, colors.groundTop);
+      groundGrad.addColorStop(0.5, colors.groundMid);
+      groundGrad.addColorStop(1, colors.groundBot);
+      ctx.fillStyle = groundGrad;
+      ctx.fillRect(-camera.x, groundY, width + camera.x * 2, height - groundY);
+
+      // Grass tufts
+      ctx.fillStyle = colors.grassColor;
+      for (let x = -camera.x % 30; x < width; x += 30) {
+        const h = 8 + Math.sin(x * 0.1) * 4;
+        ctx.beginPath();
+        ctx.moveTo(x, groundY);
+        ctx.lineTo(x + 4, groundY - h);
+        ctx.lineTo(x + 8, groundY);
+        ctx.fill();
+      }
+
+      // Distance markers
+      ctx.fillStyle = isNight ? 'rgba(200,200,220,0.4)' : 'rgba(255,255,255,0.5)';
+      ctx.font = '11px var(--font-mono)';
+      ctx.textAlign = 'center';
+      for (let d = 0; d <= distance + 50; d += 50) {
+        const markerX = d * 10 - camera.x;
+        if (markerX > -20 && markerX < width + 20) {
+          ctx.fillRect(markerX - 1, groundY - 5, 2, 10);
+          ctx.fillText(`${d}m`, markerX, groundY + 18);
+        }
+      }
+    }
+
+    function Obstacles({ ctx, width, obstacles, camera, colors }) {
+      obstacles.forEach(obs => {
+        const screenX = obs.x - camera.x;
+        if (screenX < -CONFIG.obstacleWidth - 50 || screenX > width + 50) return;
+
+        const w = CONFIG.obstacleWidth;
+
+        // Top tree
+        if (obs.topHeight > 0) {
+          // Trunk
+          ctx.fillStyle = colors.trunkColor;
+          ctx.fillRect(screenX + w * 0.35, 0, w * 0.3, obs.topHeight);
+
+          // Foliage layers
+          ctx.fillStyle = colors.foliageDark;
+          const foliageBase = obs.topHeight;
+          for (let layer = 0; layer < 3; layer++) {
+            const layerY = foliageBase - layer * 35;
+            const layerW = w * (1.5 - layer * 0.3);
+            ctx.beginPath();
+            ctx.ellipse(screenX + w/2, layerY, layerW/2, 30, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Highlight
+          ctx.fillStyle = colors.foliageLight;
+          ctx.beginPath();
+          ctx.ellipse(screenX + w/2 - 5, obs.topHeight - 25, w * 0.35, 20, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Bottom tree
+        if (obs.bottomHeight > 0) {
+          // Trunk
+          ctx.fillStyle = colors.trunkColor;
+          ctx.fillRect(screenX + w * 0.35, obs.bottomY, w * 0.3, obs.bottomHeight);
+
+          // Foliage
+          ctx.fillStyle = colors.foliageDark;
+          for (let layer = 0; layer < 3; layer++) {
+            const layerY = obs.bottomY + 15 + layer * 35;
+            const layerW = w * (1.5 - layer * 0.3);
+            ctx.beginPath();
+            ctx.ellipse(screenX + w/2, layerY, layerW/2, 30, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.fillStyle = colors.foliageLight;
+          ctx.beginPath();
+          ctx.ellipse(screenX + w/2 - 5, obs.bottomY + 25, w * 0.35, 20, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+
+    function Particles({ ctx, particles, camera }) {
+      particles.forEach(p => {
+        const screenX = p.x - camera.x;
+        const screenY = p.y;
+        if (screenX > -20 && screenX < ctx.canvas.width + 20 && screenY > -20 && screenY < ctx.canvas.height + 20) {
+          ctx.globalAlpha = p.life;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(screenX, screenY, p.size, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Add glow for boost/crash particles
+          if (p.type === 'boost' || p.type === 'crash') {
+            ctx.globalAlpha = p.life * 0.3;
+            ctx.beginPath();
+            ctx.arc(screenX, screenY, p.size * 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    function PaperPlane({ ctx, plane, planeWidth, planeHeight, colors, isNight, screenShake }) {
+      const screenX = plane.x - (plane.cameraX || 0);
+      const screenY = plane.y;
+
+      ctx.save();
+      ctx.translate(screenX, screenY);
+      ctx.rotate(plane.angle);
+
+      const w = planeWidth;
+      const h = planeHeight;
+
+      // Night glow
+      if (isNight) {
+        ctx.globalAlpha = 0.25;
+        ctx.fillStyle = '#FFEB3B';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, w * 1.2, h * 1.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      // Shadow
+      if (!plane.flying || plane.y > (plane.groundY || 0) - 30) {
+        ctx.globalAlpha = 0.12;
+        ctx.fillStyle = '#000';
+        ctx.beginPath();
+        ctx.ellipse(0, h/2 + 5, w * 0.6, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      // Plane body - paper gradient
+      const planeColor1 = isNight ? '#FFF8DC' : '#FFFFFF';
+      const planeColor2 = isNight ? '#F5F0E0' : '#F0F0F0';
+      const planeColor3 = isNight ? '#E8E0D0' : '#E0E0E0';
+      const grad = ctx.createLinearGradient(-w/2, -h/2, w/2, h/2);
+      grad.addColorStop(0, planeColor1);
+      grad.addColorStop(0.5, planeColor2);
+      grad.addColorStop(1, planeColor3);
+      ctx.fillStyle = grad;
+
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5, 0);
+      ctx.lineTo(-w * 0.3, -h * 0.4);
+      ctx.lineTo(-w * 0.1, 0);
+      ctx.lineTo(-w * 0.4, h * 0.4);
+      ctx.lineTo(0, h * 0.15);
+      ctx.lineTo(w * 0.4, h * 0.4);
+      ctx.lineTo(w * 0.1, 0);
+      ctx.lineTo(w * 0.3, -h * 0.4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Paper fold lines
+      ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, -h * 0.2);
+      ctx.lineTo(0, h * 0.3);
+      ctx.moveTo(-w * 0.1, -h * 0.1);
+      ctx.lineTo(-w * 0.3, -h * 0.4);
+      ctx.moveTo(w * 0.1, -h * 0.1);
+      ctx.lineTo(w * 0.3, -h * 0.4);
+      ctx.stroke();
+
+      // Wing highlights
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.1, 0);
+      ctx.lineTo(-w * 0.3, -h * 0.4);
+      ctx.moveTo(w * 0.1, 0);
+      ctx.lineTo(w * 0.3, -h * 0.4);
+      ctx.stroke();
+
+      // Nose highlight
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5, 0);
+      ctx.lineTo(w * 0.1, -h * 0.15);
+      ctx.lineTo(w * 0.1, h * 0.15);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // ============================================
+    // MAIN GAME COMPONENT
+    // ============================================
+
+    function GameCanvas({ width, height }) {
+      const canvasRef = useRef(null);
+      const ctxRef = useRef(null);
+      const animationRef = useRef(0);
+
+      const {
+        state,
+        setState,
+        initClouds,
+        initStars,
+        spawnObstaclePair,
+        initObstacles,
+        resetGame,
+      } = useGameState(width, height);
+
+      const stateRef = useRef(state);
+      stateRef.current = state;
+
+      // Initialize canvas
+      useEffect(() => {
+        const canvas = canvasRef.current;
+        const ctx = canvas.getContext('2d');
+        ctxRef.current = ctx;
+
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.scale(dpr, dpr);
+
+        // Initialize world
+        const s = stateRef.current;
+        s.groundY = height - 80;
+        s.clouds = initClouds(width);
+        s.stars = initStars(width);
+        initObstacles(stateRef);
+        setState({ ...s });
+      }, [width, height, initClouds, initStars, initObstacles, setState]);
+
+      // Handle resize
+      useEffect(() => {
+        const handleResize = () => {
+          const canvas = canvasRef.current;
+          const container = canvas.parentElement;
+          if (!container) return;
+
+          const newWidth = container.clientWidth;
+          const newHeight = container.clientHeight;
+
+          const dpr = window.devicePixelRatio || 1;
+          canvas.width = newWidth * dpr;
+          canvas.height = newHeight * dpr;
+
+          const ctx = canvas.getContext('2d');
+          ctx.scale(dpr, dpr);
+          ctxRef.current = ctx;
+
+          const s = stateRef.current;
+          s.groundY = newHeight - 80;
+          if (!s.gameStarted && !s.gameOver) {
+            s.plane.y = newHeight / 2;
+            s.plane.x = 100;
+          }
+          s.clouds = initClouds(newWidth);
+          s.stars = initStars(newWidth);
+          initObstacles(stateRef);
+          setState({ ...s });
+        };
+
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+      }, [initClouds, initStars, initObstacles, setState]);
+
+      const { startGame, doBoost, handleRestart } = useGameLoop(
+        stateRef,
+        setState,
+        width,
+        height,
+        spawnObstaclePair
+      );
+
+      useInput(stateRef, startGame, doBoost);
+      useWind(stateRef);
+
+      // Render loop
+      useEffect(() => {
+        const render = () => {
+          const ctx = ctxRef.current;
+          const canvas = canvasRef.current;
+          const s = stateRef.current;
+
+          if (!ctx || !canvas) return;
+
+          // Apply screen shake
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          if (s.screenShake > 0) {
+            const shakeX = (Math.random() - 0.5) * s.screenShake * 2;
+            const shakeY = (Math.random() - 0.5) * s.screenShake * 2;
+            ctx.translate(shakeX, shakeY);
+          }
+
+          ctx.clearRect(0, 0, width, height);
+
+          const colors = getTimeColors(s.timeOfDay, height, width);
+
+          // Render layers back to front
+          Sky({ ctx, width, height, timeOfDay: s.timeOfDay, camera: s.camera, isNight: colors.isNight });
+          Stars({ ctx, width, height, stars: s.stars, camera: s.camera, starAlpha: colors.starAlpha });
+          Clouds({ ctx, width, clouds: s.clouds, camera: s.camera, cloudColor: colors.cloudColor, cloudOpacity: colors.cloudOpacity });
+          Obstacles({ ctx, width, obstacles: s.obstacles, camera: s.camera, colors });
+          Ground({ ctx, width, height, groundY: s.groundY, camera: s.camera, distance: s.distance, colors, isNight: colors.isNight });
+          Particles({ ctx, particles: s.particles, camera: s.camera });
+
+          // Plane with camera reference
+          PaperPlane({
+            ctx,
+            plane: { ...s.plane, cameraX: s.camera.x, groundY: s.groundY },
+            planeWidth: CONFIG.planeWidth,
+            planeHeight: CONFIG.planeHeight,
+            colors,
+            isNight: colors.isNight,
+            screenShake: s.screenShake,
+          });
+
+          animationRef.current = requestAnimationFrame(render);
+        };
+
+        animationRef.current = requestAnimationFrame(render);
+        return () => cancelAnimationFrame(animationRef.current);
+      }, [width, height]);
+
+      return (
+        <div className="game-wrapper" style={{ width, height }}>
+          <canvas ref={canvasRef} width={width} height={height} />
+
+          <div className="ui-layer">
+            <div className="hud">
+              <div className="stat-card">
+                <div className="stat-label">Distance</div>
+                <div className="stat-value accent">{state.distance}m</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-label">Best</div>
+                <div className="stat-value warn">{state.bestDistance}m</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-label">Wind</div>
+                <div className="stat-value">
+                  <span className="wind-indicator">
+                    <span className="wind-arrow" style={{ transform: `rotate(${state.wind > 0 ? 90 : -90}deg)` }}>↑</span>
+                    {Math.abs(state.wind * 100).toFixed(0)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {!state.gameStarted && !state.gameOver && (
+              <div className="instructions">
+                Press <kbd>↑</kbd> or tap to start. Tap/click or <kbd>↑</kbd> to boost. Avoid trees!
+              </div>
+            )}
+
+            {state.gameOver && (
+              <div className="game-over-overlay visible">
+                <div className="game-over-content">
+                  <div className="game-over-icon">🛩️</div>
+                  <h2 className="game-over-title">Flight Ended</h2>
+                  <p className="game-over-subtitle">Your paper plane crashed into a tree</p>
+                  <div className="final-distance">{state.distance}m</div>
+                  <div className="best-distance {state.newRecord ? 'new-record' : ''}">
+                    {state.newRecord ? '🎉 New Record!' : `Best: ${state.bestDistance}m`}
+                  </div>
+                  <button
+                    className="restart-btn"
+                    onClick={handleRestart}
+                    autoFocus
+                  >
+                    Throw Again
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // ============================================
+    // APP WRAPPER
+    // ============================================
+
+    function App() {
+      const containerRef = useRef(null);
+      const [dimensions, setDimensions] = useState({ width: 1000, height: 600 });
+
+      useEffect(() => {
+        const resize = () => {
+          if (!containerRef.current) return;
+          const rect = containerRef.current.getBoundingClientRect();
+          setDimensions({ width: rect.width, height: rect.height });
+        };
+
+        resize();
+        window.addEventListener('resize', resize);
+        return () => window.removeEventListener('resize', resize);
+      }, []);
+
+      return (
+        <div id="root" ref={containerRef} style={{ width: '100%', height: '100%', maxWidth: '1000px', aspectRatio: '5/3' }}>
+          <GameCanvas width={dimensions.width} height={dimensions.height} />
+        </div>
+      );
+    }
+
+    // ============================================
+    // RENDER
+    // ============================================
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
