@@ -24,62 +24,42 @@
     * { margin: 0; padding: 0; box-sizing: border-box; }
     @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
+    html, body, #root {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
     body {
       font-family: var(--font-sans);
       background: #0a0f1a;
-      height: 100vh;
-      height: 100dvh; /* Dynamic viewport height for mobile */
-      width: 100vw;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      padding: 0;
-      /* Prevent zoom on input focus (iOS) */
-      touch-action: manipulation;
-    }
-
-    /* Fullscreen support */
-    @media (display-mode: fullscreen), (display-mode: standalone) {
-      body { padding: 0; }
-    }
-
-    #root {
-      width: 100%;
-      height: 100%;
-      max-width: none;
-      display: flex;
-      flex-direction: column;
     }
 
     .game-wrapper {
-      position: relative;
+      position: fixed;
+      inset: 0;
       width: 100%;
-      height: 100%;
-      border-radius: 16px;
+      height: 100vh;
+      height: 100dvh;
       overflow: hidden;
-      box-shadow:
-        0 0 0 1px rgba(255,255,255,0.05),
-        0 32px 80px -20px rgba(0,0,0,0.6),
-        inset 0 1px 0 rgba(255,255,255,0.03);
-      flex-shrink: 0;
+      background: #0a0f1a;
+      touch-action: manipulation;
     }
 
-    /* Landscape orientation - full width, height constrained */
-    @media (orientation: landscape) and (max-height: 500px) {
-      .game-wrapper { aspect-ratio: 16/9; }
-    }
+    .game-wrapper:fullscreen { width: 100%; height: 100%; }
 
-    /* Portrait orientation - full height, width constrained */
-    @media (orientation: portrait) {
-      .game-wrapper { aspect-ratio: 9/16; }
-    }
+    canvas { touch-action: none; position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 
-    /* Desktop - maintain aspect ratio with max width */
-    @media (min-width: 769px) {
-      .game-wrapper { max-width: 1000px; aspect-ratio: 5/3; margin: 0 auto; }
+    .fullscreen-btn {
+      position: absolute;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      right: calc(12px + var(--safe-area-inset-right));
+      bottom: calc(26px + var(--safe-area-inset-bottom));
+      z-index: 25;
     }
-
-    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
     .ui-layer {
       position: absolute;
@@ -88,15 +68,15 @@
       z-index: 10;
     }
 
-    .hud {
+    .flight-hud {
       position: absolute;
       top: calc(20px + var(--safe-area-inset-top));
       left: calc(20px + var(--safe-area-inset-left));
       right: calc(20px + var(--safe-area-inset-right));
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      pointer-events: auto;
+      display: grid;
+      gap: 8px;
+      justify-items: center;
+      pointer-events: none;
     }
 
     .stat-card {
@@ -167,7 +147,8 @@
       text-align: center;
       pointer-events: auto;
       animation: pulse 2.5s ease-in-out infinite;
-      white-space: nowrap;
+      width: max-content;
+      max-width: calc(100% - 28px - var(--safe-area-inset-left) - var(--safe-area-inset-right));
     }
 
     @keyframes pulse {
@@ -276,10 +257,11 @@
       50% { opacity: 1; }
     }
 
-    .restart-btn {
+    button {
       background: linear-gradient(135deg, #0ea5e9 0%, #22d3ee 100%);
       color: #0c1a2a;
       border: none;
+      min-height: 44px;
       padding: 16px 48px;
       font-size: 15px;
       font-weight: 600;
@@ -294,7 +276,7 @@
       overflow: hidden;
     }
 
-    .restart-btn::before {
+    button::before {
       content: '';
       position: absolute;
       inset: 0;
@@ -303,16 +285,16 @@
       transition: opacity 0.2s ease;
     }
 
-    .restart-btn:hover {
+    button:enabled:hover {
       transform: translateY(-3px);
       box-shadow:
         0 8px 32px -8px rgba(14,165,233,0.6),
         0 0 0 1px rgba(14,165,233,0.2);
     }
 
-    .restart-btn:hover::before { opacity: 1; }
-    .restart-btn:active { transform: translateY(-1px); }
-    .restart-btn:focus-visible {
+    button:enabled:hover::before { opacity: 1; }
+    button:enabled:active { transform: translateY(-1px); }
+    button:focus-visible {
       outline: 2px solid #22d3ee;
       outline-offset: 3px;
     }
@@ -331,20 +313,218 @@
       .screen-shake { animation: none; }
       .instructions { animation: none; opacity: 1; }
       .game-over-icon { animation: none; }
-      .restart-btn { transition: none; }
+      button { transition: none; }
       .stat-card { transition: none; }
     }
 
-    @media (max-width: 768px) {
-      body { padding: 12px; }
-      .hud { top: calc(12px + var(--safe-area-inset-top)); left: calc(12px + var(--safe-area-inset-left)); right: calc(12px + var(--safe-area-inset-right)); }
-      .stat-card { padding: 10px 14px; min-width: 90px; }
-      .stat-value { font-size: 18px; }
-      .instructions { bottom: calc(16px + var(--safe-area-inset-bottom)); padding: 10px 20px; font-size: 12px; }
+    @media (max-width: 768px), (max-height: 500px) {
+      .flight-hud { top: calc(12px + var(--safe-area-inset-top)); left: calc(12px + var(--safe-area-inset-left)); right: calc(12px + var(--safe-area-inset-right)); }
+      .hud { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+      .stat-card { padding: 6px 4px; min-width: 0; text-align: center; }
+      .stat-label { font-size: 10px; letter-spacing: 0; }
+      .stat-value { font-size: clamp(12px, 4vw, 18px); overflow-wrap: anywhere; }
+      .instructions { bottom: calc(78px + var(--safe-area-inset-bottom)); padding: 8px 12px; font-size: 12px; }
       .game-over-title { font-size: 24px; }
       .final-distance { font-size: 48px; }
-      .restart-btn { padding: 14px 40px; font-size: 14px; }
+      button { padding: 14px 40px; font-size: 14px; }
     }
+
+    @media (max-height: 420px) {
+      .game-over-icon { font-size: 28px; }
+      .game-over-subtitle, .final-distance, .best-distance { margin-bottom: 8px; }
+      .instructions { bottom: calc(30px + var(--safe-area-inset-bottom)); max-width: 55%; }
+    }
+
+    .hud { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 720px; }
+    .stat-card { position: relative; }
+    .weather-card { border-color: var(--weather-tint); }
+    .weather-reading, .wind-reading {
+      font-size: clamp(12px, 2vw, 18px);
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .weather-reading { display: flex; align-items: center; gap: 5px; color: var(--weather-tint); }
+    .stat-detail { margin-top: 3px; font-size: 11px; color: #cbd5e1; }
+    .weather-progress { display: block; width: 100%; height: 4px; margin-top: 4px; accent-color: var(--weather-tint); }
+    .wind-card meter { display: block; width: 100%; height: 8px; margin-top: 5px; }
+    .flight-effects, .effect-group, .effect-icons {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .flight-effects { gap: 8px; }
+    .effect-group {
+      padding: 5px 7px;
+      border: 1px solid #64748b66;
+      border-radius: 12px;
+      background: #0f172ae8;
+    }
+    .effect-heading { color: #e2e8f0; font-size: 11px; margin-inline: 3px; }
+    .effect-icon {
+      display: grid;
+      place-items: center;
+      position: relative;
+      width: 32px;
+      height: 32px;
+      border: 1px solid currentColor;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #020617;
+      color: var(--effect-color);
+    }
+    .effect-icon .menu-icon { width: 18px; height: 18px; }
+    .effect-timer { position: absolute; bottom: 0; left: 0; height: 3px; background: currentColor; }
+    .effect-charge {
+      position: absolute; bottom: 0; right: 1px;
+      border-radius: 4px; background: #020617; color: #f8fafc;
+      padding-inline: 2px; font: 10px var(--font-mono);
+    }
+    @media (min-width: 1100px) and (min-height: 501px) {
+      .flight-hud {
+        grid-template-columns: minmax(0, 720px) fit-content(220px);
+        align-items: start;
+        justify-content: center;
+        justify-items: stretch;
+      }
+      .flight-effects { justify-content: flex-start; }
+      .effect-group { justify-content: flex-start; }
+    }
+    @media (max-width: 768px), (max-height: 500px) {
+      .hud { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.55fr) minmax(0, 1.1fr); gap: 4px; }
+      .weather-reading { justify-content: center; }
+      .stat-detail { font-size: 10px; }
+      .effect-icon { width: 28px; height: 28px; }
+    }
+
+    .stage-name { color: #f8fafc; font-size: clamp(11px, 2vw, 16px); font-weight: 700; }
+    .missions-btn { left: calc(12px + var(--safe-area-inset-left)); right: auto; }
+    .missions-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: grid;
+      place-items: center;
+      padding: calc(12px + var(--safe-area-inset-top)) calc(12px + var(--safe-area-inset-right))
+        calc(12px + var(--safe-area-inset-bottom)) calc(12px + var(--safe-area-inset-left));
+      background: #020617bb;
+      pointer-events: auto;
+    }
+    .missions-panel {
+      touch-action: pan-y;
+      width: min(100%, 430px);
+      max-height: 100%;
+      overflow-y: auto;
+      padding: 16px;
+      border: 1px solid #475569;
+      border-radius: 14px;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    .missions-heading, .mission-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .missions-heading h2 { font-size: 20px; }
+    .missions-note { color: #cbd5e1; margin: 6px 0 12px; font-size: 13px; }
+    .missions-panel ul { display: grid; gap: 8px; list-style: none; }
+    .missions-panel li { padding: 8px; background: #1e293b; border-radius: 8px; font-size: 14px; }
+    .mission-row span:last-child { color: #7dd3fc; white-space: nowrap; }
+    .mission-goal + .mission-goal { margin-top: 8px; }
+    .missions-panel progress { display: block; width: 100%; height: 6px; margin-top: 6px; accent-color: #22d3ee; }
+    @media (max-height: 420px) {
+      .instructions { bottom: calc(78px + var(--safe-area-inset-bottom)); }
+    }
+
+    .hangar-screen {
+      position: absolute; inset: 0; z-index: 15; overflow: auto;
+      overscroll-behavior: contain; touch-action: pan-y;
+      padding: calc(16px + var(--safe-area-inset-top)) calc(16px + var(--safe-area-inset-right))
+        calc(76px + var(--safe-area-inset-bottom)) calc(16px + var(--safe-area-inset-left));
+      color: #f8fafc; background: #020617e8;
+    }
+    .menu-screen {
+      display: flex;
+      align-items: safe center;
+      --menu-gutter: clamp(20px, 4.5vw, 64px);
+      --menu-padding: clamp(24px, 5vh, 48px);
+      padding: calc(var(--menu-padding) + var(--safe-area-inset-top))
+        calc(var(--menu-gutter) + var(--safe-area-inset-right))
+        calc(76px + var(--safe-area-inset-bottom))
+        calc(var(--menu-gutter) + var(--safe-area-inset-left));
+      background: radial-gradient(ellipse at 78% 35%, #164e6377, transparent 52%),
+        linear-gradient(115deg, #020617fa 12%, #071b32e8 60%, #071b328f);
+    }
+    .flight-menu { width: min(100%, 1080px); margin: auto; }
+    .menu-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: clamp(24px, 5vh, 44px); }
+    .menu-top button, .menu-wallet, .menu-actions button { display: inline-flex; align-items: center; gap: 8px; }
+    .menu-top button { padding: 10px 16px; }
+    .menu-wallet { font-family: var(--font-mono); color: #fbbf24; font-weight: 700; }
+    .menu-icon { width: 20px; height: 20px; flex: 0 0 auto; }
+    .menu-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: center; gap: clamp(28px, 5vw, 72px); }
+    .flight-menu h1 { font-size: clamp(48px, 9vw, 112px); line-height: .94; letter-spacing: -.075em; margin: 0 0 22px; }
+    .menu-best, .menu-controls, .store-description { color: #cbd5e1; }
+    .menu-best { font-family: var(--font-mono); font-size: 14px; }
+    .menu-controls { margin-top: 12px; }
+    .menu-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 28px; }
+    .menu-actions button { min-width: 0; justify-content: center; padding: 12px clamp(12px, 2vw, 24px); font-size: 14px; }
+    .menu-actions .menu-play { grid-column: 1 / -1; min-height: 54px; font-size: 17px; }
+    .menu-plane-preview { margin: 0; min-width: 0; }
+    .menu-hero { position: relative; isolation: isolate; display: grid; justify-items: center; align-content: center; min-height: 240px; padding: clamp(16px, 2vw, 28px);
+      border: 1px solid #7dd3fc3a; border-radius: 22px; overflow: hidden;
+      background: radial-gradient(ellipse at center, #155e75b0, #0f172a8c 70%); }
+    .menu-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: .45;
+      background: repeating-linear-gradient(0deg, transparent 0 23px, #7dd3fc28 24px 25px),
+        repeating-linear-gradient(90deg, transparent 0 23px, #7dd3fc28 24px 25px);
+      mask-image: radial-gradient(ellipse, #000 10%, transparent 83%); }
+    .menu-hero .store-plane { width: 78%; height: auto; transform: rotate(-14deg); filter: drop-shadow(0 16px 24px #020617b0); }
+    .menu-airframe { margin: 12px 0 0; text-align: center; font-family: var(--font-mono); font-size: 13px; color: #bae6fd; }
+    @media (max-width: 660px) {
+      .menu-layout { grid-template-columns: 1fr; gap: 24px; }
+      .menu-top { margin-bottom: 24px; }
+      .flight-menu { max-width: 430px; }
+      .flight-menu h1 { font-size: clamp(44px, 12vw, 72px); }
+      .menu-actions { margin-top: 20px; gap: 10px; }
+      .menu-hero { min-height: 120px; }
+      .menu-hero .store-plane { width: min(48%, 170px); }
+    }
+    @media (max-height: 540px) and (min-width: 661px) {
+      .menu-screen { padding-bottom: calc(62px + var(--safe-area-inset-bottom)); }
+      .menu-hero { min-height: 160px; }
+      .menu-top { margin-bottom: 20px; }
+      .menu-actions { margin-top: 16px; gap: 8px; }
+      .flight-menu h1 { font-size: clamp(48px, 7vw, 76px); }
+    }
+    .store-content { max-width: 900px; margin: auto; }
+    .store-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .store-content > h1 { margin: 14px 0 5px; font-size: clamp(28px, 6vw, 44px); }
+    .store-tabs { display: flex; gap: 8px; margin: 16px 0; }
+    .store-tabs { flex-wrap: wrap; }
+    .store-tabs [aria-pressed="true"] { box-shadow: 0 0 0 2px #0f172a, 0 0 0 4px #67e8f9; }
+    button:disabled { opacity: .65; cursor: default; }
+    .fullscreen-btn, .missions-heading button, .store-header button, .store-tabs button, .store-item button {
+      padding: 10px 16px;
+      font-size: 13px;
+    }
+    .store-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr)); gap: 10px; }
+    .store-item { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid #334155; border-radius: 12px; background: #0f172a; }
+    .store-item h2 { font-size: 16px; }
+    .store-item p { color: #cbd5e1; font-size: 14px; }
+    .store-item button { margin-top: auto; font-size: 13px; }
+    .store-plane, .store-trail { width: 100%; height: 54px; }
+    .store-trail { height: 8px; margin: 22px 0; border-radius: 100px; background: linear-gradient(90deg, transparent, var(--trail-color)); }
+    .result-menu { display: block; margin: 8px auto 0; }
+
+    .score-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 16px 0; }
+    .score-form label { display: grid; gap: 5px; }
+    .score-form input { min-height: 44px; padding: 8px 12px; background: #0f172a; color: #f8fafc; border: 1px solid #64748b; border-radius: 8px; font: inherit; }
+    .score-status { margin-bottom: 10px; color: #bae6fd; }
+    .score-table { width: 100%; border-collapse: collapse; text-align: left; }
+    .score-table th, .score-table td { padding: 10px 8px; border-bottom: 1px solid #334155; }
+    .score-table th:last-child, .score-table td:last-child { text-align: right; }
+    .score-table .own-score { background: #164e63; }
+    .trophy-list { list-style: none; display: grid; gap: 8px; margin: 16px 0; }
+    .trophy-list li { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 12px; border: 1px solid #334155; border-radius: 10px; }
+    .gold-trophy { color: #fbbf24; }
+    .silver-trophy { color: #cbd5e1; }
 
     /* Game footer - version and credits */
     .game-footer {
@@ -356,12 +536,11 @@
       justify-content: space-between;
       align-items: center;
       pointer-events: none;
-      z-index: 5;
+      z-index: 16;
       padding: 0 4px;
     }
 
-    .footer-left,
-    .footer-right {
+    .footer-left {
       font-family: var(--font-mono);
       font-size: 11px;
       color: rgba(255, 255, 255, 0.5);
@@ -369,9 +548,7 @@
       user-select: none;
     }
 
-    .footer-right {
-      color: rgba(255, 255, 255, 0.4);
-    }
+    .footer-left { color: #cbd5e1; }
 
     @media (max-width: 768px) {
       .game-footer {
@@ -379,8 +556,7 @@
         left: calc(4px + var(--safe-area-inset-left));
         right: calc(4px + var(--safe-area-inset-right));
       }
-      .footer-left,
-      .footer-right {
+      .footer-left {
         font-size: 10px;
       }
     }
@@ -405,21 +581,19 @@
       planeHeight: 12,
       boostForce: -5.5,
       boostCooldown: 120,
-      launchVx: 10,
+      launchVx: 4.2,
       launchVy: -2,
       minVx: 6,
       maxVx: 14,
       obstacleGap: 180,
       obstacleWidth: 70,
       obstacleDistances: [1500, 2000, 2500, 3000],
-      firstObstacleX: 1500,
+      firstObstacleX: 1800,
       cycleDistance: 12500,
       particleCount: { trail: 2, boost: 4, crash: 20, bounce: 5 },
       // New: weather system
-      weatherWindMultiplier: { clear: 1.0, rain: 1.3, storm: 2.0, fog: 0.5 },
       stormTurbulence: 0.4,
       rainLiftReduction: 0.3,
-      fogVisibility: 0.6,
       // New: power-ups
       powerupSpawnDistances: [1500, 2500, 4000], // 150m, 250m, 400m in game units (x10) - spread further apart
       powerupSpawnChance: 0.6,
@@ -433,8 +607,8 @@
       gustStrength: 0.8,
       gustDuration: 1500,
       gustInterval: 8000,
-      thermalStrength: -0.8,
-      thermalRadius: 120,
+      thermalStrength: -0.16,
+      thermalWidth: 220,
       streakDensity: 0.3,
     };
 
@@ -448,6 +622,7 @@
     const WEATHER_NAMES = ['Clear', 'Rain', 'Storm', 'Fog'];
     const WEATHER_ICONS = ['☀️', '🌧️', '⛈️', '🌫️'];
     const WEATHER_TRANSITION_DURATION = 2000;
+    const PICKUP_GLOW_MS = 2000;
 
     // Power-up types
     const POWERUP_TYPES = {
@@ -457,7 +632,7 @@
       TAILWIND: 3,
     };
     const POWERUP_CONFIG = {
-      [POWERUP_TYPES.BOOST]: { duration: 3000, color: '#22d3ee', symbol: '⚡', name: 'BOOST' },
+      [POWERUP_TYPES.BOOST]: { duration: 1500, color: '#22d3ee', symbol: '⚡', name: 'BOOST' },
       [POWERUP_TYPES.SHIELD]: { charges: 1, color: '#a855f7', symbol: '🛡', name: 'SHIELD' },
       [POWERUP_TYPES.GLIDER]: { duration: 5000, color: '#22c55e', symbol: '🪂', name: 'GLIDER' },
       [POWERUP_TYPES.TAILWIND]: { duration: 4000, color: '#fbbf24', symbol: '💨', name: 'TAILWIND' },
@@ -523,84 +698,324 @@
       [WEATHER_TYPES.CLEAR]: {
         skyTop: '#1a1a3e', skyMid: '#0d0d2b', skyBot: '#1a1a3e',
         cloudColor: '#2a2a4a', cloudOpacity: 0.4,
-        rainColor: 'transparent', fogColor: 'transparent',
-        particleColor: '#22d3ee', lightningColor: 'transparent',
-        groundTint: 'transparent',
       },
       [WEATHER_TYPES.RAIN]: {
         skyTop: '#1a2a3e', skyMid: '#0d1b2b', skyBot: '#1a2a3e',
         cloudColor: '#4a5a6a', cloudOpacity: 0.7,
-        rainColor: '#64b5f6', fogColor: 'transparent',
-        particleColor: '#64b5f6', lightningColor: 'transparent',
-        groundTint: 'rgba(100,181,246,0.05)',
       },
       [WEATHER_TYPES.STORM]: {
         skyTop: '#0a0a1a', skyMid: '#050510', skyBot: '#0a0a1a',
         cloudColor: '#2a2a3a', cloudOpacity: 0.9,
-        rainColor: '#90caf9', fogColor: 'transparent',
-        particleColor: '#ffd600', lightningColor: '#fff8e1',
-        groundTint: 'rgba(255,214,0,0.08)',
       },
       [WEATHER_TYPES.FOG]: {
         skyTop: '#2a2a3a', skyMid: '#1a1a2a', skyBot: '#3a3a4a',
         cloudColor: '#5a5a6a', cloudOpacity: 0.6,
-        rainColor: 'transparent', fogColor: '#ffffff',
-        particleColor: '#b0bec5', lightningColor: 'transparent',
-        groundTint: 'rgba(176,190,197,0.1)',
       },
     };
 
-    const getWeatherColors = (weather, weatherTarget, transitionProgress, timeColors, height, width) => {
-      const currentPalette = WEATHER_PALETTES[weather];
-      const targetPalette = WEATHER_PALETTES[weatherTarget];
-      const t = transitionProgress;
+    const WEATHER_DETAILS = [
+      { tint: '#7dd3fc', effect: 'Open skies', rain: 0, storm: 0, fog: 0 },
+      { tint: '#93c5fd', effect: 'Reduced lift', rain: 1, storm: 0, fog: 0 },
+      { tint: '#c4b5fd', effect: 'Strong gusts', rain: 1, storm: 1, fog: 0 },
+      { tint: '#cbd5e1', effect: 'Low visibility', rain: 0, storm: 0, fog: 1 },
+    ];
 
+    function mixWeather(current, target, progress) {
+      const mix = progress * progress * (3 - 2 * progress);
+      const from = WEATHER_DETAILS[current];
+      const to = WEATHER_DETAILS[target];
       return {
-        skyTop: lerpColor(currentPalette.skyTop, targetPalette.skyTop, t),
-        skyMid: lerpColor(currentPalette.skyMid, targetPalette.skyMid, t),
-        skyBot: lerpColor(currentPalette.skyBot, targetPalette.skyBot, t),
-        cloudColor: lerpColor(currentPalette.cloudColor, targetPalette.cloudColor, t),
-        cloudOpacity: lerp(currentPalette.cloudOpacity, targetPalette.cloudOpacity, t),
-        rainColor: currentPalette.rainColor === 'transparent' || targetPalette.rainColor === 'transparent'
-          ? (t < 0.5 ? currentPalette.rainColor : targetPalette.rainColor)
-          : lerpColor(currentPalette.rainColor, targetPalette.rainColor, t),
-        fogColor: currentPalette.fogColor === 'transparent' || targetPalette.fogColor === 'transparent'
-          ? (t < 0.5 ? currentPalette.fogColor : targetPalette.fogColor)
-          : lerpColor(currentPalette.fogColor, targetPalette.fogColor, t),
-        particleColor: currentPalette.particleColor === 'transparent' || targetPalette.particleColor === 'transparent'
-          ? (t < 0.5 ? currentPalette.particleColor : targetPalette.particleColor)
-          : lerpColor(currentPalette.particleColor, targetPalette.particleColor, t),
-        lightningColor: currentPalette.lightningColor === 'transparent' || targetPalette.lightningColor === 'transparent'
-          ? (t < 0.5 ? currentPalette.lightningColor : targetPalette.lightningColor)
-          : lerpColor(currentPalette.lightningColor, targetPalette.lightningColor, t),
-        groundTint: currentPalette.groundTint === 'transparent' || targetPalette.groundTint === 'transparent'
-          ? (t < 0.5 ? currentPalette.groundTint : targetPalette.groundTint)
-          : currentPalette.groundTint, // keep simple for ground tint
-        isNight: timeColors.isNight,
-        sunX: timeColors.sunX,
-        sunY: timeColors.sunY,
-        sunColor: timeColors.sunColor,
-        moonColor: timeColors.moonColor,
-        starAlpha: timeColors.starAlpha,
-        // Time-based colors (less affected by weather)
-        groundTop: timeColors.groundTop,
-        groundMid: timeColors.groundMid,
-        groundBot: timeColors.groundBot,
-        grassColor: timeColors.grassColor,
-        trunkColor: timeColors.trunkColor,
-        foliageDark: timeColors.foliageDark,
-        foliageLight: timeColors.foliageLight,
+        mix,
+        rain: lerp(from.rain, to.rain, mix),
+        storm: lerp(from.storm, to.storm, mix),
+        fog: lerp(from.fog, to.fog, mix),
       };
+    }
+
+    function getWeatherColors(weather, target, mix, timeColors) {
+      const from = weather === WEATHER_TYPES.CLEAR ? timeColors : WEATHER_PALETTES[weather];
+      const to = target === WEATHER_TYPES.CLEAR ? timeColors : WEATHER_PALETTES[target];
+      const overcast = lerp(Number(weather !== WEATHER_TYPES.CLEAR), Number(target !== WEATHER_TYPES.CLEAR), mix);
+      return {
+        ...timeColors,
+        skyTop: lerpColor(from.skyTop, to.skyTop, mix),
+        skyMid: lerpColor(from.skyMid, to.skyMid, mix),
+        skyBot: lerpColor(from.skyBot, to.skyBot, mix),
+        cloudColor: lerpColor(from.cloudColor, to.cloudColor, mix),
+        cloudOpacity: lerp(from.cloudOpacity, to.cloudOpacity, mix),
+        celestialOpacity: 1 - overcast * 0.88,
+        starAlpha: timeColors.starAlpha * (1 - overcast * 0.9),
+      };
+    }
+
+    const FLIGHT_STAGES = [
+      { name: 'Launch Field', distance: 0, weather: WEATHER_TYPES.CLEAR },
+      { name: 'Meadow Run', distance: 300, weather: WEATHER_TYPES.CLEAR },
+      { name: 'Rain Valley', distance: 800, weather: WEATHER_TYPES.RAIN },
+      { name: 'Cloudbreak', distance: 1500, weather: WEATHER_TYPES.CLEAR },
+      { name: 'Mistwood', distance: 2700, weather: WEATHER_TYPES.FOG },
+      { name: 'Storm Ridge', distance: 4500, weather: WEATHER_TYPES.STORM },
+      { name: 'Highland Pass', distance: 7000, weather: WEATHER_TYPES.CLEAR },
+      { name: 'Rainfront', distance: 10500, weather: WEATHER_TYPES.RAIN },
+      { name: 'Whiteout Gorge', distance: 15000, weather: WEATHER_TYPES.FOG },
+      { name: 'Thunder Summit', distance: 20000, weather: WEATHER_TYPES.STORM },
+    ];
+
+    function stageIndexAt(distance) {
+      for (let index = FLIGHT_STAGES.length - 1; index > 0; index--) {
+        if (distance >= FLIGHT_STAGES[index].distance) return index;
+      }
+      return 0;
+    }
+
+    const TROPHY_HIGH_TIER_PRICE = 250;
+    const PLAYER_KEY = 'paperPlanePlayer';
+
+    function readPlayer() {
+      try {
+        const player = JSON.parse(localStorage.getItem(PLAYER_KEY));
+        if (player && /^[a-f0-9]{64}$/.test(player.token)) return player;
+      } catch {}
+      const bytes = crypto.getRandomValues(new Uint8Array(32));
+      return { username: '', token: Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('') };
+    }
+
+    async function submitScore(player, distance) {
+      const response = await fetch('/api/scores', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...player, distance }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Score could not be saved.');
+      return data;
+    }
+
+    const HANGAR_KEY = 'paperPlaneHangar';
+    const HANGAR = {
+      plane: [
+        { id: 'classic', name: 'Classic Fold', price: 0, color: '#f8fafc', shape: [[.5,0],[-.34,-.55],[-.15,0],[-.34,.55]] },
+        { id: 'dart', name: 'Crimson Dart', price: 100, color: '#fb7185', shape: [[.55,0],[-.45,-.32],[-.18,0],[-.45,.32]] },
+        { id: 'delta', name: 'Blue Delta', price: 150, color: '#60a5fa', shape: [[.5,0],[-.45,-.62],[-.35,0],[-.45,.62]] },
+        { id: 'kite', name: 'Jade Kite', price: 200, color: '#34d399', shape: [[.49,0],[-.05,-.68],[-.48,0],[-.05,.68]] },
+        { id: 'sweep', name: 'Violet Sweep', price: 250, color: '#c084fc', shape: [[.53,0],[-.08,-.3],[-.48,-.63],[-.28,0],[-.48,.63],[-.08,.3]] },
+        { id: 'glider', name: 'Sunset Glider', price: 300, color: '#fbbf24', shape: [[.46,0],[.12,-.6],[-.31,-.72],[-.21,-.16],[-.5,0],[-.21,.16],[-.31,.72],[.12,.6]] },
+        {
+          id: 'trainer', name: 'Silver Trainer', price: 120, color: '#e2e8f0',
+          shape: [[.53,0],[.44,-.14],[.17,-.16],[.04,-.7],[-.15,-.7],[-.17,-.16],[-.37,-.11],[-.42,-.35],[-.51,-.32],[-.5,.32],[-.42,.35],[-.37,.11],[-.17,.16],[-.15,.7],[.04,.7],[.17,.16],[.44,.14]],
+          details: [
+            { color: '#0284c7', points: [[.23,-.11],[.34,-.07],[.38,0],[.34,.07],[.23,.11],[.17,0]] },
+            { color: '#334155', points: [[.52,-.29],[.56,-.26],[.56,.26],[.52,.29]] },
+          ],
+        },
+        {
+          id: 'bush', name: 'Amber Bushplane', price: 190, color: '#fbbf24',
+          shape: [[.52,0],[.42,-.18],[.17,-.18],[.11,-.73],[-.13,-.75],[-.23,-.67],[-.22,-.17],[-.37,-.12],[-.43,-.42],[-.51,-.41],[-.51,.41],[-.43,.42],[-.37,.12],[-.22,.17],[-.23,.67],[-.13,.75],[.11,.73],[.17,.18],[.42,.18]],
+          details: [
+            { color: '#78350f', points: [[.34,-.14],[.41,-.07],[.41,.07],[.34,.14],[.21,.12],[.21,-.12]] },
+            { color: '#fff7ce', points: [[.08,-.7],[.03,-.7],[-.04,.7],[.02,.7]] },
+            { color: '#334155', points: [[.52,-.32],[.57,-.3],[.57,.3],[.52,.32]] },
+          ],
+        },
+        {
+          id: 'twinjet', name: 'Glacier Twinjet', price: 280, color: '#a5f3fc',
+          shape: [[.55,0],[.46,-.13],[.11,-.16],[-.23,-.73],[-.38,-.72],[-.23,-.15],[-.41,-.11],[-.5,-.4],[-.58,-.39],[-.58,.39],[-.5,.4],[-.41,.11],[-.23,.15],[-.38,.72],[-.23,.73],[.11,.16],[.46,.13]],
+          details: [
+            { color: '#0369a1', points: [[.44,-.09],[.51,0],[.44,.09],[.38,.07],[.38,-.07]] },
+            { color: '#475569', points: [[-.09,-.48],[.02,-.43],[.02,-.32],[-.23,-.32],[-.23,-.48]] },
+            { color: '#475569', points: [[-.09,.48],[.02,.43],[.02,.32],[-.23,.32],[-.23,.48]] },
+          ],
+        },
+      ],
+      trail: [
+        { id: 'mist', name: 'Cloud Mist', price: 0, color: '#bae6fd', size: 4, life: 0.8 },
+        { id: 'ember', name: 'Ember', price: 100, color: '#fb923c', size: 3, life: 0.9 },
+        { id: 'neon', name: 'Neon Ribbon', price: 150, color: '#c084fc', size: 5, life: 0.8 },
+        { id: 'aurora', name: 'Aurora', price: 220, color: '#5eead4', size: 4, life: 1.3 },
+      ],
+      perk: [
+        { id: 'none', name: 'No Perk', price: 0, description: 'Fly with a standard loadout.' },
+        { id: 'shield', name: 'Safety Fold', price: 250, description: 'Start each flight with one shield charge.' },
+        { id: 'cooldown', name: 'Quick Fold', price: 200, description: 'Tap boosts recharge 20% faster.' },
+        { id: 'weather', name: 'Weatherproof', price: 300, description: 'Rain reduces tap-boost lift by half as much.' },
+      ],
     };
 
-    const getWeatherForDistance = (distance) => {
-      const cycleDist = 12000;
-      const d = distance % cycleDist;
-      if (d < 3000) return WEATHER_TYPES.CLEAR;
-      if (d < 6000) return WEATHER_TYPES.RAIN;
-      if (d < 9000) return WEATHER_TYPES.STORM;
-      return WEATHER_TYPES.FOG;
+    function readHangar() {
+      let saved;
+      try { saved = JSON.parse(localStorage.getItem(HANGAR_KEY)); } catch {}
+      const owned = {};
+      const equipped = {};
+      for (const [category, items] of Object.entries(HANGAR)) {
+        owned[category] = items.filter(item => item.price === 0 ||
+          (Array.isArray(saved?.owned?.[category]) && saved.owned[category].includes(item.id))).map(item => item.id);
+        equipped[category] = owned[category].includes(saved?.equipped?.[category])
+          ? saved.equipped[category] : items[0].id;
+      }
+      return {
+        coins: Number.isSafeInteger(saved?.coins) && saved.coins >= 0 ? saved.coins : 100,
+        owned,
+        equipped,
+        trophies: Array.isArray(saved?.trophies) ? saved.trophies : [],
+        dailyAttempts: saved?.dailyAttempts ?? { date: '', count: 0 },
+        tierPurchases: Number.isSafeInteger(saved?.tierPurchases) ? saved.tierPurchases : 0,
+        rewarded: saved?.rewarded && typeof saved.rewarded.date === 'string' && Array.isArray(saved.rewarded.metrics)
+          ? saved.rewarded : { date: '', metrics: [] },
+      };
+    }
+
+    function saveHangar(profile) {
+      try { localStorage.setItem(HANGAR_KEY, JSON.stringify(profile)); } catch {}
+    }
+
+    function awardTrophy(profile, title, attempt) {
+      if (attempt !== 1 && attempt !== 2) return;
+      profile.trophies.push({ title, medal: attempt === 1 ? 'Gold' : 'Silver', date: localMissionDate() });
+    }
+
+    function startTrophyAttempt(profile, date) {
+      if (profile.dailyAttempts.date !== date) profile.dailyAttempts = { date, count: 0 };
+      profile.dailyAttempts.count++;
+      saveHangar(profile);
+      return profile.dailyAttempts.count;
+    }
+
+    function equipHangarItem(profile, category, id) {
+      const item = HANGAR[category]?.find(entry => entry.id === id);
+      if (!item) return false;
+      if (!profile.owned[category].includes(id)) {
+        if (profile.coins < item.price) return false;
+        profile.coins -= item.price;
+        profile.owned[category].push(id);
+        if (category === 'plane' && item.price >= TROPHY_HIGH_TIER_PRICE) {
+          profile.tierPurchases++;
+          awardTrophy(profile, item.name, profile.tierPurchases);
+        }
+      }
+      profile.equipped[category] = id;
+      return true;
+    }
+
+    const DAILY_KEY = 'paperPlaneDailyMissions';
+    const MISSIONS_PER_SET = 3;
+    const MISSION_POOL_SIZE = 5000;
+    const MISSION_METRICS = ['total', 'best', 'gaps', 'pickups', 'boosts'];
+    const METRIC_LABELS = {
+      total: 'Fly a total of',
+      best: 'Reach in one flight',
+      gaps: 'Clear tree gaps',
+      pickups: 'Collect power-ups',
+      boosts: 'Use tap boosts',
     };
+
+    function localMissionDate(date = new Date()) {
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${date.getFullYear()}-${month}-${day}`;
+    }
+
+    function missionWindow(now = new Date()) {
+      const period = Math.floor(now.getHours() / 6);
+      const next = new Date(now);
+      next.setHours((period + 1) * 6, 0, 0, 0);
+      return { date: localMissionDate(now), set: period % 2, next };
+    }
+
+    function missionFromId(id) {
+      const family = id % MISSION_METRICS.length;
+      const variant = Math.floor(id / MISSION_METRICS.length);
+      const metric = MISSION_METRICS[family];
+      if (metric === 'total' || metric === 'best') {
+        return { id, goals: [{ metric, target: (metric === 'total' ? 350 : 150) + variant }] };
+      }
+      const minimum = { gaps: 2, pickups: 1, boosts: 8 }[metric];
+      return {
+        id,
+        goals: [
+          { metric, target: minimum + variant % 5 },
+          { metric: 'total', target: 400 + Math.floor(variant / 5) * 4 },
+        ],
+      };
+    }
+
+    function missionsForSet(date, set) {
+      const day = Math.floor(Date.parse(date + 'T00:00:00Z') / 86400000);
+      return Array.from({ length: MISSIONS_PER_SET }, (_, position) => {
+        // Coprime step permutes the 5,000 IDs before the sequence repeats.
+        const index = (day * 6 + set * MISSIONS_PER_SET + position) * 1879;
+        const id = ((index % MISSION_POOL_SIZE) + MISSION_POOL_SIZE) % MISSION_POOL_SIZE;
+        return missionFromId(id);
+      });
+    }
+
+    function emptyMissionStats() {
+      return { total: 0, best: 0, gaps: 0, pickups: 0, boosts: 0 };
+    }
+
+    function readDailyMissions(window = missionWindow()) {
+      const fresh = { date: window.date, sets: [emptyMissionStats(), emptyMissionStats()] };
+      try {
+        const saved = JSON.parse(localStorage.getItem(DAILY_KEY));
+        if (saved?.date !== window.date) return fresh;
+        for (const [index, stats] of fresh.sets.entries()) {
+          const stored = saved.sets?.[index] ?? (index === window.set ? saved : null);
+          for (const metric of MISSION_METRICS) {
+            if (Number.isSafeInteger(stored?.[metric]) && stored[metric] >= 0) stats[metric] = stored[metric];
+          }
+        }
+      } catch {}
+      return fresh;
+    }
+
+    function missionComplete(mission, stats) {
+      return mission.goals.every(({ metric, target }) => stats[metric] >= target);
+    }
+
+    function missionRewards(profile, daily) {
+      if (profile.rewarded.date !== daily.date) profile.rewarded = { date: daily.date, metrics: [] };
+      let coins = 0;
+      for (const [set, stats] of daily.sets.entries()) {
+        for (const mission of missionsForSet(daily.date, set)) {
+          if (!missionComplete(mission, stats) || profile.rewarded.metrics.includes(mission.id)) continue;
+          // Recognize a previously paid single-metric mission on the migration day.
+          const legacyMetric = mission.goals.length === 1 && mission.goals[0].metric;
+          if (legacyMetric && profile.rewarded.metrics.includes(legacyMetric)) continue;
+          profile.rewarded.metrics.push(mission.id);
+          coins += 50;
+        }
+      }
+      profile.coins += coins;
+      return coins;
+    }
+
+    function refreshMissionWindow(state) {
+      const window = missionWindow();
+      if (state.daily.date !== window.date) {
+        const reward = missionRewards(state.hangar, state.daily);
+        if (reward) saveHangar(state.hangar);
+        state.daily = readDailyMissions(window);
+      }
+      return window;
+    }
+
+    function addMissionProgress(state, { distance = state.distance, gaps = 0, pickups = 0, boosts = 0 }) {
+      const window = refreshMissionWindow(state);
+      const flown = Math.max(0, distance - Math.max(10, state.distance));
+      const run = state.runMission;
+      const daily = state.daily.sets[window.set];
+      for (const stats of run?.date === window.date ? [daily, run.stats] : [daily]) {
+        stats.total += flown;
+        stats.best = Math.max(stats.best, distance);
+        stats.gaps += gaps;
+        stats.pickups += pickups;
+        stats.boosts += boosts;
+      }
+    }
+
+    function awardFlight(profile, distance, daily) {
+      const reward = Math.max(0, Math.floor((distance - 10) / 5));
+      profile.coins += reward;
+      return reward + missionRewards(profile, daily);
+    }
 
     // ============================================
     // CUSTOM HOOKS
@@ -615,14 +1030,20 @@
         plane: { x: 100, y: initialHeight / 2, vx: 0, vy: 0, angle: 0, flying: false, stopped: false },
         camera: { x: 0 },
         distance: 0,
+        daily: readDailyMissions(),
+        missionSlot: null,
+        hangar: readHangar(),
+        flightCoins: 0,
+        runMission: null,
         bestDistance: parseInt(localStorage.getItem('paperPlaneBest') || '0', 10),
         wind: 0,
+        flightWindX: 0,
         windTarget: 0,
         particles: [],
         clouds: [],
         stars: [],
         obstacles: [],
-        groundY: initialHeight - 80,
+        groundY: 0,
         gameOver: false,
         lastBoost: 0,
         gameStarted: false,
@@ -639,7 +1060,6 @@
         // New: power-ups
         powerups: [],
         activePowerups: {},
-        powerupNotifications: [],
         // New: wind zones
         windZones: [],
         gusts: [],
@@ -650,7 +1070,7 @@
         // New: invulnerability
         invulnerableUntil: 0,
         // New: plane glow on powerup collection
-        planeGlow: { color: null, endTime: 0 },
+        planeGlow: null,
         // New: reduced motion
         reducedMotion: prefersReducedMotion,
       }));
@@ -684,22 +1104,24 @@
       }, []);
 
       const spawnObstaclePair = useCallback((stateRef) => {
-        const minGapY = 100;
-        const maxGapY = stateRef.current.groundY - 100;
-        const gapCenter = minGapY + Math.random() * (maxGapY - minGapY);
-        const halfGap = CONFIG.obstacleGap / 2;
+        const s = stateRef.current;
+        const difficulty = flightDifficulty(s.nextObstacleX);
+        const halfGap = (CONFIG.obstacleGap + (1 - difficulty) * 100) / 2;
+        const margin = halfGap + 28;
+        const spread = (s.groundY - 2 * margin) * (0.4 + 0.6 * difficulty);
+        const gapCenter = s.groundY / 2 + (Math.random() - 0.5) * spread;
 
-        stateRef.current.obstacles.push({
-          x: stateRef.current.nextObstacleX,
+        s.obstacles.push({
+          x: s.nextObstacleX,
           topHeight: gapCenter - halfGap,
           bottomY: gapCenter + halfGap,
-          bottomHeight: stateRef.current.groundY - (gapCenter + halfGap),
+          bottomHeight: s.groundY - (gapCenter + halfGap),
           passed: false,
         });
 
-        const spacing = CONFIG.obstacleDistances[stateRef.current.obstaclePatternIndex];
-        stateRef.current.nextObstacleX += spacing;
-        stateRef.current.obstaclePatternIndex = (stateRef.current.obstaclePatternIndex + 1) % CONFIG.obstacleDistances.length;
+        const spacing = CONFIG.obstacleDistances[s.obstaclePatternIndex];
+        s.nextObstacleX += Math.round(spacing * (1.3 - 0.3 * difficulty));
+        s.obstaclePatternIndex = (s.obstaclePatternIndex + 1) % CONFIG.obstacleDistances.length;
       }, []);
 
       const initObstacles = useCallback((stateRef) => {
@@ -716,6 +1138,8 @@
         stateRef.current.plane = { x: 100, y: h / 2, vx: 0, vy: 0, angle: 0, flying: false, stopped: false };
         stateRef.current.camera = { x: 0 };
         stateRef.current.distance = 0;
+        stateRef.current.flightCoins = 0;
+        stateRef.current.runMission = null;
         stateRef.current.particles = [];
         stateRef.current.obstacles = [];
         stateRef.current.gameOver = false;
@@ -725,6 +1149,7 @@
         stateRef.current.screenShake = 0;
         stateRef.current.newRecord = false;
         stateRef.current.wind = 0;
+        stateRef.current.flightWindX = 0;
         stateRef.current.windTarget = 0;
         // New: weather
         stateRef.current.weather = WEATHER_TYPES.CLEAR;
@@ -734,7 +1159,7 @@
         // New: power-ups
         stateRef.current.powerups = [];
         stateRef.current.activePowerups = {};
-        stateRef.current.powerupNotifications = [];
+        stateRef.current.planeGlow = null;
         stateRef.current.lastPowerupSpawnX = 0;
         // New: wind zones
         stateRef.current.windZones = [];
@@ -813,25 +1238,7 @@
           s.activePowerups[powerup.type] = { charges: config.charges };
         }
 
-        // Plane glow effect (0.3s)
-        s.planeGlow = { color: config.color, endTime: now + 300 };
-
-        // Tooltip for collection (1.5s)
-        s.powerupTooltip = {
-          visible: true,
-          text: config.name,
-          color: config.color,
-          startTime: now,
-        };
-
-        // Notification
-        s.powerupNotifications.push({
-          text: config.name,
-          color: config.color,
-          time: now,
-          type: powerup.type,
-          config: config,
-        });
+        s.planeGlow = { color: config.color, endTime: now + PICKUP_GLOW_MS };
 
         // Collection particles
         for (let i = 0; i < 8; i++) {
@@ -877,18 +1284,6 @@
           }
         }
 
-        // Expire notifications (show for 2 seconds)
-        for (let i = s.powerupNotifications.length - 1; i >= 0; i--) {
-          if (now - s.powerupNotifications[i].time > 2000) {
-            s.powerupNotifications.splice(i, 1);
-          }
-        }
-
-        // Spawn new power-ups ahead
-        // Debug: log powerup count
-        if (s.powerups.length < CONFIG.maxPowerups) {
-          console.log('Spawning powerup, current count:', s.powerups.length, 'cameraX:', cameraX);
-        }
         spawnPowerup(stateRef, cameraX, width, height);
       }, [spawnPowerup]);
 
@@ -900,7 +1295,7 @@
         while (s.windZones.length < 5 && (s.windZones.length === 0 || s.windZones[s.windZones.length - 1].x < targetX)) {
           const lastX = s.windZones.length > 0 ? s.windZones[s.windZones.length - 1].x : cameraX + width + 500;
           const zoneX = lastX + CONFIG.windZoneSpacing / 2 + Math.random() * CONFIG.windZoneSpacing / 2;
-          const zoneWidth = CONFIG.windZoneWidth * (0.7 + Math.random() * 0.6);
+          const widthVariation = 0.7 + Math.random() * 0.6;
           const types = Object.keys(WIND_ZONE_TYPES).map(k => WIND_ZONE_TYPES[k]);
           const type = types[Math.floor(Math.random() * types.length)];
 
@@ -922,7 +1317,7 @@
 
           s.windZones.push({
             x: zoneX,
-            width: zoneWidth,
+            width: (type === WIND_ZONE_TYPES.THERMAL ? CONFIG.thermalWidth : CONFIG.windZoneWidth) * widthVariation,
             baseWindX,
             baseWindY,
             type,
@@ -938,47 +1333,26 @@
         }
       }, []);
 
-      // New: spawn weather particles
-      const spawnWeatherParticles = useCallback((stateRef, cameraX, width, height, weather, transitionProgress) => {
+      const spawnWeatherParticles = useCallback((stateRef, cameraX, width, conditions) => {
         const s = stateRef.current;
-        if (weather === WEATHER_TYPES.CLEAR && transitionProgress < 0.1) return;
+        if (s.reducedMotion || !conditions.rain) return;
 
-        const count = weather === WEATHER_TYPES.STORM ? 8 : (weather === WEATHER_TYPES.RAIN ? 5 : 3);
-        const maxParticles = 300;
-
-        if (s.weatherParticles.length >= maxParticles) return;
-
+        const rate = conditions.rain * (4 + conditions.storm * 5);
+        const count = Math.min(300 - s.weatherParticles.length, Math.floor(rate + Math.random()));
         for (let i = 0; i < count; i++) {
-          const x = cameraX - 50 + Math.random() * (width + 100);
-          const y = -20 + Math.random() * 50;
-
-          let vx = 0, vy = 0, size = 0, life = 1, ptype = 'rain';
-          const palette = WEATHER_PALETTES[weather];
-          const color = palette.particleColor;
-
-          switch (weather) {
-            case WEATHER_TYPES.RAIN:
-              vx = s.wind * 0.5;
-              vy = 8 + Math.random() * 4;
-              size = 1 + Math.random() * 1;
-              ptype = 'rain';
-              break;
-            case WEATHER_TYPES.STORM:
-              vx = s.wind * 0.8 + (Math.random() - 0.5) * 3;
-              vy = 10 + Math.random() * 5;
-              size = 1 + Math.random() * 2;
-              ptype = Math.random() < 0.3 ? 'debris' : 'rain';
-              break;
-            case WEATHER_TYPES.FOG:
-              vx = s.wind * 0.2 + (Math.random() - 0.5) * 0.5;
-              vy = (Math.random() - 0.5) * 0.3;
-              size = 8 + Math.random() * 12;
-              life = 2 + Math.random() * 2;
-              ptype = 'fog';
-              break;
-          }
-
-          s.weatherParticles.push({ x, y, vx, vy, size, life, color, type: ptype, rotation: Math.random() * Math.PI * 2, rotationSpeed: (Math.random() - 0.5) * 0.05 });
+          const debris = Math.random() < conditions.storm * 0.2;
+          s.weatherParticles.push({
+            x: cameraX - 50 + Math.random() * (width + 100),
+            y: -30 + Math.random() * 35,
+            vx: -2 + s.flightWindX * 8,
+            vy: debris ? 3 + Math.random() * 3 : 9 + Math.random() * 5,
+            size: debris ? 4 + Math.random() * 3 : 1 + Math.random(),
+            life: 1,
+            color: debris ? '#d4c4a1' : '#9dd9ff',
+            type: debris ? 'debris' : 'rain',
+            rotation: Math.random() * Math.PI * 2,
+            rotationSpeed: (Math.random() - 0.5) * 0.12,
+          });
         }
       }, []);
 
@@ -1008,9 +1382,11 @@
     }
 
     // Input handling
-    function useInput(stateRef, startGame, doBoost, handleRestart) {
+    function useInput(stateRef, startGame, doBoost, handleRestart, missionsOpen) {
       useEffect(() => {
         const handleKeyDown = (e) => {
+          if (missionsOpen) return;
+          if (e.target instanceof Element && e.target.closest('button')) return;
           if (e.key === 'ArrowUp' || e.key === ' ' || e.key === 'w' || e.key === 'W') {
             e.preventDefault();
             if (!stateRef.current.gameStarted) {
@@ -1025,7 +1401,7 @@
         };
 
         const handlePointerDown = (e) => {
-          if (stateRef.current.gameOver) return;
+          if (missionsOpen || stateRef.current.gameOver || (e.target instanceof Element && e.target.closest('button'))) return;
           if (!stateRef.current.gameStarted) {
             startGame();
           } else if (stateRef.current.plane.flying && !stateRef.current.plane.stopped) {
@@ -1043,7 +1419,7 @@
           window.removeEventListener('mousedown', handlePointerDown);
           window.removeEventListener('touchstart', handlePointerDown);
         };
-      }, [stateRef, startGame, doBoost, handleRestart]);
+      }, [stateRef, startGame, doBoost, handleRestart, missionsOpen]);
     }
 
     // Wind system
@@ -1059,9 +1435,18 @@
     }
 
     // Physics & game loop
-    function useGameLoop(stateRef, setState, width, height, spawnObstaclePair, updatePowerups, spawnWindZones, spawnWeatherParticles, updateWeatherParticles, resetGame, collectPowerup) {
+    function flightDifficulty(x) {
+      const distance = x / 10;
+      const index = stageIndexAt(distance);
+      const next = FLIGHT_STAGES[index + 1];
+      if (!next) return 1;
+      const start = FLIGHT_STAGES[index].distance;
+      const fraction = (distance - start) / (next.distance - start);
+      return (index + fraction) / (FLIGHT_STAGES.length - 1);
+    }
+
+    function useGameLoop(stateRef, setState, width, height, spawnObstaclePair, updatePowerups, spawnWindZones, spawnWeatherParticles, updateWeatherParticles, resetGame, collectPowerup, playEffect) {
       const frameRef = useRef(0);
-      const lastTimeRef = useRef(0);
 
       const updatePhysics = useCallback(() => {
         const s = stateRef.current;
@@ -1069,10 +1454,12 @@
         if (!s || !s.groundY || !s.plane) return;
         if (!s.plane.flying || s.plane.stopped) return;
 
+        const difficulty = flightDifficulty(s.plane.x);
+
         // ============================================
         // WEATHER TRANSITION LOGIC
         // ============================================
-        const targetWeather = getWeatherForDistance(s.distance);
+        const targetWeather = FLIGHT_STAGES[stageIndexAt(s.distance)].weather;
         if (s.weatherTarget !== targetWeather) {
           s.weatherTarget = targetWeather;
           s.weatherTransition = Date.now();
@@ -1094,14 +1481,11 @@
 
         // Calculate combined wind from zones
         let zoneWindX = 0, zoneWindY = 0;
-        let inThermal = false;
         for (const zone of s.windZones) {
           if (s.plane.x >= zone.x && s.plane.x <= zone.x + zone.width) {
             zoneWindX += zone.baseWindX;
-            zoneWindY += zone.baseWindY;
-            if (zone.type === WIND_ZONE_TYPES.THERMAL) {
-              inThermal = true;
-            }
+            const position = (s.plane.x - zone.x) / zone.width;
+            zoneWindY += zone.baseWindY * (zone.type === WIND_ZONE_TYPES.THERMAL ? Math.sin(Math.PI * position) : 1);
           }
         }
 
@@ -1137,17 +1521,15 @@
         }
 
         // Apply combined wind
-        const combinedWindX = s.wind + zoneWindX + gustWindX;
-        const combinedWindY = zoneWindY + gustWindY;
-
-        // Thermal lift
-        if (inThermal) {
-          s.plane.vy += CONFIG.thermalStrength;
-        }
+        const conditions = mixWeather(s.weather, s.weatherTarget, s.weatherTransitionProgress);
+        const combinedWindX = (s.wind + zoneWindX + gustWindX) * (1 + conditions.storm * 0.75);
+        const turbulence = Math.sin(s.plane.x / 24) * CONFIG.stormTurbulence * conditions.storm;
+        const combinedWindY = zoneWindY + gustWindY + turbulence;
+        s.flightWindX = combinedWindX;
 
         // Wind affects both horizontal and vertical
         s.plane.vx += combinedWindX * 0.1;
-        s.plane.vy += combinedWindY * 0.5;
+        s.plane.vy += combinedWindY * 0.5 * difficulty;
 
         // ============================================
         // POWER-UP EFFECTS
@@ -1157,15 +1539,9 @@
         const hasTailwind = s.activePowerups[POWERUP_TYPES.TAILWIND]?.endTime > now;
         const hasShield = s.activePowerups[POWERUP_TYPES.SHIELD]?.charges > 0;
 
-        // BOOST: multiply vx by 1.4
-        if (hasBoost) {
-          s.plane.vx *= 1.4;
-        }
-
         // GLIDER: reduced gravity, stronger boost, less air resistance
-        const gravity = hasGlider ? CONFIG.gravity * 0.2 : CONFIG.gravity;
+        const gravity = CONFIG.gravity * (0.55 + 0.45 * difficulty) * (1 + conditions.rain * 0.12) * (hasGlider ? 0.2 : 1);
         const airResistance = hasGlider ? 0.996 : CONFIG.airResistance;
-        const boostForce = hasGlider ? CONFIG.boostForce * 1.3 : CONFIG.boostForce;
 
         // TAILWIND: nullify headwind, add constant forward push
         if (hasTailwind) {
@@ -1184,8 +1560,13 @@
         s.plane.vy *= airResistance;
 
         // Clamp horizontal velocity
-        if (s.plane.vx < CONFIG.minVx) s.plane.vx = CONFIG.minVx;
-        if (s.plane.vx > CONFIG.maxVx) s.plane.vx = CONFIG.maxVx;
+        const minVx = 3.5 + (CONFIG.minVx - 3.5 + 3) * difficulty;
+        const maxVx = 5 + (CONFIG.maxVx - 5) * difficulty;
+        if (hasBoost) {
+          const boostSpeed = Math.min(maxVx, minVx + 1);
+          s.plane.vx += Math.max(0, boostSpeed - s.plane.vx) * 0.065;
+        }
+        s.plane.vx = Math.max(minVx, Math.min(maxVx, s.plane.vx));
 
         // Update position
         s.plane.x += s.plane.vx;
@@ -1199,6 +1580,7 @@
         if (s.plane.y >= s.groundY - 10) {
           s.plane.y = s.groundY - 10;
           if (Math.abs(s.plane.vx) > 1.5) {
+            playEffect('scrape');
             s.plane.vx *= CONFIG.groundFriction;
             s.plane.vy = -Math.abs(s.plane.vy) * 0.3;
             // Bounce particles
@@ -1219,7 +1601,9 @@
             s.plane.vy = 0;
             s.plane.stopped = true;
             s.plane.flying = false;
+            s.gameOver = true;
             endGame();
+            setState({ ...s });
             return;
           }
         }
@@ -1234,7 +1618,16 @@
         s.camera.x = Math.max(0, s.plane.x - 150);
 
         // Distance
-        s.distance = Math.floor(s.plane.x / 10);
+        const distance = Math.floor(s.plane.x / 10);
+        let gaps = 0;
+        for (const obstacle of s.obstacles) {
+          if (!obstacle.passed && s.plane.x - 18 > obstacle.x + CONFIG.obstacleWidth) {
+            obstacle.passed = true;
+            gaps++;
+          }
+        }
+        if (distance !== s.distance || gaps) addMissionProgress(s, { distance, gaps });
+        s.distance = distance;
 
         // Day/night cycle
         s.timeOfDay = (s.plane.x / CONFIG.cycleDistance) % 1;
@@ -1255,6 +1648,7 @@
             const dist = Math.sqrt(dx * dx + dy * dy);
             if (dist < 30) {
               collectPowerup(stateRef, p);
+              addMissionProgress(s, { pickups: 1 });
             }
           }
         }
@@ -1262,7 +1656,7 @@
         // ============================================
         // WEATHER PARTICLES
         // ============================================
-        spawnWeatherParticles(stateRef, s.camera.x, width, height, s.weather, s.weatherTransitionProgress);
+        spawnWeatherParticles(stateRef, s.camera.x, width, conditions);
         updateWeatherParticles(stateRef, s.camera.x, width, height);
 
         // Particles
@@ -1279,21 +1673,22 @@
 
         // Trigger re-render
         setState({ ...s });
-      }, [stateRef, setState, width]);
+      }, [stateRef, setState, width, height, playEffect]);
 
       const addTrailParticles = (s) => {
         if (!s.plane.flying) return;
         const speed = Math.sqrt(s.plane.vx ** 2 + s.plane.vy ** 2);
-        if (speed > 5) {
+        const trail = HANGAR.trail.find(item => item.id === s.hangar.equipped.trail);
+        if (speed > 3) {
           for (let i = 0; i < CONFIG.particleCount.trail; i++) {
             s.particles.push({
               x: s.plane.x + (Math.random() - 0.5) * 10,
               y: s.plane.y + (Math.random() - 0.5) * 10,
               vx: -s.plane.vx * 0.1 + (Math.random() - 0.5) * 0.5,
               vy: -s.plane.vy * 0.1 + (Math.random() - 0.5) * 0.5,
-              size: 3 + Math.random() * 3,
-              life: 1,
-              color: `hsl(${200 + Math.random() * 30}, 60%, ${50 + Math.random() * 30}%)`,
+              size: trail.size + Math.random() * 2,
+              life: trail.life,
+              color: trail.color,
               type: 'trail',
             });
           }
@@ -1334,7 +1729,7 @@
 
         const cameraRight = s.camera.x + w + 200;
         while (s.nextObstacleX < cameraRight) {
-          spawnObstaclePair(s);
+          spawnObstaclePair(stateRef);
         }
 
         if (s.plane.flying && !s.plane.stopped) {
@@ -1412,7 +1807,15 @@
       };
 
       const endGame = () => {
+        playEffect('crash');
         const s = stateRef.current;
+        s.flightCoins = awardFlight(s.hangar, s.distance, s.daily);
+        const run = s.runMission;
+        if (run && missionsForSet(run.date, run.set).every(mission => missionComplete(mission, run.stats))) {
+          awardTrophy(s.hangar, 'Daily missions in one flight', run.attempt);
+        }
+        saveHangar(s.hangar);
+        try { localStorage.setItem(DAILY_KEY, JSON.stringify(s.daily)); } catch {}
         if (s.distance > s.bestDistance) {
           s.bestDistance = s.distance;
           s.newRecord = true;
@@ -1424,6 +1827,11 @@
         const s = stateRef.current;
         if (s.gameStarted || s.gameOver) return;
         s.gameStarted = true;
+        const { date, set } = refreshMissionWindow(s);
+        s.runMission = { date, set, attempt: startTrophyAttempt(s.hangar, date), stats: emptyMissionStats() };
+        if (s.hangar.equipped.perk === 'shield') {
+          s.activePowerups[POWERUP_TYPES.SHIELD] = { charges: 1 };
+        }
         s.plane.flying = true;
         s.plane.vx = CONFIG.launchVx;
         s.plane.vy = CONFIG.launchVy;
@@ -1434,11 +1842,15 @@
       const doBoost = useCallback(() => {
         const s = stateRef.current;
         const now = Date.now();
-        if (now - s.lastBoost < CONFIG.boostCooldown) return;
+        const cooldown = CONFIG.boostCooldown * (s.hangar.equipped.perk === 'cooldown' ? 0.8 : 1);
+        if (now - s.lastBoost < cooldown) return;
         if (!s.plane.flying || s.plane.stopped) return;
 
-        s.plane.vy += CONFIG.boostForce;
+        const conditions = mixWeather(s.weather, s.weatherTarget, s.weatherTransitionProgress);
+        const rainPenalty = s.hangar.equipped.perk === 'weather' ? 0.25 : 0.5;
+        s.plane.vy += CONFIG.boostForce * (1 - conditions.rain * CONFIG.rainLiftReduction * rainPenalty);
         s.lastBoost = now;
+        addMissionProgress(s, { boosts: 1 });
 
         // Boost particles
         for (let i = 0; i < CONFIG.particleCount.boost; i++) {
@@ -1468,12 +1880,16 @@
 
       // Game loop
       useEffect(() => {
+        const step = 1000 / 60;
+        let lastTime = performance.now();
+        let accumulated = 0;
         const loop = (time) => {
-          if (!lastTimeRef.current) lastTimeRef.current = time;
-          const delta = time - lastTimeRef.current;
-          lastTimeRef.current = time;
-
-          updatePhysics();
+          accumulated += Math.min(50, Math.max(0, time - lastTime));
+          lastTime = time;
+          while (accumulated >= step) {
+            updatePhysics();
+            accumulated -= step;
+          }
           frameRef.current = requestAnimationFrame(loop);
         };
 
@@ -1488,8 +1904,7 @@
     // RENDER COMPONENTS
     // ============================================
 
-    function Sky({ ctx, width, height, timeOfDay, camera, isNight }) {
-      const c = getTimeColors(timeOfDay, height, width);
+    function Sky({ ctx, width, height, colors: c }) {
 
       // Sky gradient
       const grad = ctx.createLinearGradient(0, 0, 0, height);
@@ -1500,7 +1915,7 @@
       ctx.fillRect(0, 0, width, height);
 
       // Sun/Moon
-      ctx.globalAlpha = c.isNight ? 1 : 0.9;
+      ctx.globalAlpha = c.celestialOpacity * (c.isNight ? 1 : 0.9);
       ctx.fillStyle = c.isNight ? c.moonColor : c.sunColor;
       ctx.beginPath();
       ctx.arc(c.sunX, c.sunY, c.isNight ? 24 : 30, 0, Math.PI * 2);
@@ -1745,29 +2160,14 @@
             ctx.restore();
             break;
           }
-          case 'fog': {
-            // Draw as soft circles
-            ctx.beginPath();
-            ctx.arc(screenX, screenY, p.size, 0, Math.PI * 2);
-            ctx.fill();
-            break;
-          }
         }
       });
       ctx.globalAlpha = 1;
     }
 
     // Wind streaks - animated lines flowing in wind direction
-    function WindStreaks({ ctx, width, height, camera, wind, weather, weatherTransitionProgress, reducedMotion }) {
+    function WindStreaks({ ctx, width, height, camera, wind, streakColor, reducedMotion }) {
       if (reducedMotion) return;
-
-      // Get particle color from weather palette for streak color
-      const currentPalette = WEATHER_PALETTES[weather];
-      const targetPalette = WEATHER_PALETTES[weather === WEATHER_TYPES.CLEAR ? WEATHER_TYPES.CLEAR : (weather + 1) % 4];
-      const t = weatherTransitionProgress;
-      const streakColor = currentPalette.particleColor === 'transparent' || targetPalette.particleColor === 'transparent'
-        ? (t < 0.5 ? currentPalette.particleColor : targetPalette.particleColor)
-        : lerpColor(currentPalette.particleColor, targetPalette.particleColor, t);
 
       const streakCount = Math.floor(width * CONFIG.streakDensity);
       const time = Date.now() * 0.001;
@@ -1777,14 +2177,16 @@
 
       for (let i = 0; i < streakCount; i++) {
         const seed = i * 137.5;
-        const x = (seed * 1.234 + time * 100 * (wind + 1)) % (width + 200) - 100 + camera.x;
+        const span = width + 200;
+        const offset = seed * 1.234 + time * 140 * wind;
+        const x = ((offset % span) + span) % span - 100 + camera.x;
         const y = (seed * 0.876) % (height - 100) + 50;
 
         const screenX = x - camera.x;
         if (screenX < -10 || screenX > width + 10) continue;
 
         const len = 30 + Math.abs(wind) * 40;
-        const angle = Math.atan2(0.5, wind + 1);
+        const angle = Math.atan2(0.12, wind < 0 ? -1 : 1);
 
         ctx.globalAlpha = 0.1 + 0.15 * (0.5 + 0.5 * Math.sin(time + seed));
         ctx.beginPath();
@@ -1852,13 +2254,13 @@
       if (reducedMotion) return;
 
       const time = Date.now() * 0.003;
-      const thermalRadius = CONFIG.thermalRadius;
 
       // Filter windZones for thermal type
       const thermals = windZones.filter(z => z.type === WIND_ZONE_TYPES.THERMAL);
 
       thermals.forEach(t => {
-        const screenX = t.x - camera.x;
+        const thermalRadius = t.width / 2;
+        const screenX = t.x + thermalRadius - camera.x;
         const screenY = t.y || height - 80; // Use groundY as base if not set
 
         if (screenX < -thermalRadius - 50 || screenX > width + thermalRadius + 50) return;
@@ -1893,7 +2295,7 @@
       ctx.globalAlpha = 1;
     }
 
-    function PaperPlane({ ctx, plane, planeWidth, planeHeight, colors, isNight, screenShake, planeGlow }) {
+    function PaperPlane({ ctx, plane, planeWidth, planeHeight, isNight, planeGlow, planeStyle }) {
       const screenX = plane.x - (plane.cameraX || 0);
       const screenY = plane.y;
 
@@ -1904,17 +2306,14 @@
       const w = planeWidth;
       const h = planeHeight;
 
-      // Powerup collection glow (0.3s)
-      if (planeGlow && planeGlow.endTime > Date.now()) {
-        const glowAge = Date.now() - (planeGlow.endTime - 300);
-        const glowProgress = glowAge / 300;
-        const glowAlpha = 1 - glowProgress;
-        ctx.globalAlpha = glowAlpha * 0.6;
-        ctx.strokeStyle = planeGlow.color;
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, w * (1.2 + glowProgress * 0.5), h * (1.2 + glowProgress * 0.5), 0, 0, Math.PI * 2);
-        ctx.stroke();
+      const glowRemaining = (planeGlow?.endTime ?? 0) - Date.now();
+      if (glowRemaining > 0) {
+        const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, w * 1.4);
+        halo.addColorStop(0, planeGlow.color);
+        halo.addColorStop(1, 'transparent');
+        ctx.globalAlpha = 0.9 * Math.min(1, glowRemaining / 450);
+        ctx.fillStyle = halo;
+        ctx.fillRect(-w * 1.4, -w * 1.4, w * 2.8, w * 2.8);
         ctx.globalAlpha = 1;
       }
 
@@ -1939,127 +2338,256 @@
       }
 
       // Plane body - paper gradient
-      const planeColor1 = isNight ? '#FFF8DC' : '#FFFFFF';
-      const planeColor2 = isNight ? '#F5F0E0' : '#F0F0F0';
-      const planeColor3 = isNight ? '#E8E0D0' : '#E0E0E0';
-      const grad = ctx.createLinearGradient(-w/2, -h/2, w/2, h/2);
-      grad.addColorStop(0, planeColor1);
-      grad.addColorStop(0.5, planeColor2);
-      grad.addColorStop(1, planeColor3);
-      ctx.fillStyle = grad;
-
+      const gradient = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+      gradient.addColorStop(0, lerpColor(planeStyle.color, '#ffffff', 0.6));
+      gradient.addColorStop(0.55, planeStyle.color);
+      gradient.addColorStop(1, lerpColor(planeStyle.color, '#0f172a', 0.34));
+      ctx.fillStyle = gradient;
       ctx.beginPath();
-      ctx.moveTo(w * 0.5, 0);
-      ctx.lineTo(-w * 0.3, -h * 0.4);
-      ctx.lineTo(-w * 0.1, 0);
-      ctx.lineTo(-w * 0.4, h * 0.4);
-      ctx.lineTo(0, h * 0.15);
-      ctx.lineTo(w * 0.4, h * 0.4);
-      ctx.lineTo(w * 0.1, 0);
-      ctx.lineTo(w * 0.3, -h * 0.4);
+      planeStyle.shape.forEach(([x, y], index) => {
+        if (index === 0) ctx.moveTo(w * x, h * y);
+        else ctx.lineTo(w * x, h * y);
+      });
       ctx.closePath();
       ctx.fill();
+      if (planeStyle.details) {
+        for (const { color, points } of planeStyle.details) {
+          ctx.beginPath();
+          points.forEach(([x, y], index) => {
+            if (index === 0) ctx.moveTo(w * x, h * y);
+            else ctx.lineTo(w * x, h * y);
+          });
+          ctx.closePath();
+          ctx.fillStyle = color;
+          ctx.fill();
+        }
+      } else {
+        ctx.clip();
+        const [nose, ...wings] = planeStyle.shape;
+        const rear = wings.reduce((left, point) => point[0] < left[0] ? point : left);
+        ctx.beginPath();
+        ctx.moveTo(nose[0] * w, nose[1] * h);
+        ctx.lineTo(rear[0] * w, 0);
+        ctx.strokeStyle = '#ffffffaa';
+        ctx.lineWidth = 1;
+        ctx.stroke();
 
-      // Paper fold lines
-      ctx.strokeStyle = 'rgba(0,0,0,0.08)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(0, -h * 0.2);
-      ctx.lineTo(0, h * 0.3);
-      ctx.moveTo(-w * 0.1, -h * 0.1);
-      ctx.lineTo(-w * 0.3, -h * 0.4);
-      ctx.moveTo(w * 0.1, -h * 0.1);
-      ctx.lineTo(w * 0.3, -h * 0.4);
-      ctx.stroke();
-
-      // Wing highlights
-      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(-w * 0.1, 0);
-      ctx.lineTo(-w * 0.3, -h * 0.4);
-      ctx.moveTo(w * 0.1, 0);
-      ctx.lineTo(w * 0.3, -h * 0.4);
-      ctx.stroke();
-
-      // Nose highlight
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      ctx.beginPath();
-      ctx.moveTo(w * 0.5, 0);
-      ctx.lineTo(w * 0.1, -h * 0.15);
-      ctx.lineTo(w * 0.1, h * 0.15);
-      ctx.closePath();
-      ctx.fill();
+      }
 
       ctx.restore();
     }
 
-    // Power-up collection tooltip (appears near plane)
-    function PowerupTooltip({ ctx, powerupTooltip, plane, camera, width, height }) {
-      if (!powerupTooltip || !powerupTooltip.visible) return;
-
-      const now = Date.now();
-      const age = now - powerupTooltip.startTime;
-      const duration = 1500; // 1.5s display
-      if (age > duration) return;
-
-      const progress = age / duration;
-      const screenX = plane.x - camera.x;
-      const screenY = plane.y - 60; // Above plane
-
-      // Fade in/out
-      let alpha = 1;
-      if (progress < 0.1) alpha = progress / 0.1;
-      else if (progress > 0.7) alpha = (1 - progress) / 0.3;
-
-      ctx.save();
-      ctx.globalAlpha = alpha;
-
-      // Background
-      const padding = 12;
-      const fontSize = 14;
-      ctx.font = `bold ${fontSize}px var(--font-mono)`;
-      const text = powerupTooltip.text;
-      const textWidth = ctx.measureText(text).width;
-      const boxWidth = textWidth + padding * 2;
-      const boxHeight = fontSize + padding;
-
-      const boxX = screenX - boxWidth / 2;
-      const boxY = screenY - boxHeight;
-
-      // Shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.3)';
-      ctx.beginPath();
-      ctx.roundRect(boxX + 2, boxY + 2, boxWidth, boxHeight, 8);
-      ctx.fill();
-
-      // Main box
-      ctx.fillStyle = powerupTooltip.color;
-      ctx.beginPath();
-      ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 8);
-      ctx.fill();
-
-      // Border glow
-      ctx.strokeStyle = powerupTooltip.color;
-      ctx.lineWidth = 2;
-      ctx.globalAlpha = alpha * 0.8;
-      ctx.beginPath();
-      ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 8);
-      ctx.stroke();
-
-      // Text
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = '#fff';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(text, screenX, screenY - boxHeight / 2);
-
-      ctx.restore();
+    function PlanePreview({ item }) {
+      const polygonPoints = points => points.map(([x, y]) => `${x * 100},${y * 34}`).join(' ');
+      return (
+        <svg className="store-plane" viewBox="-64 -30 128 60" aria-hidden="true">
+          <polygon fill={item.color} points={polygonPoints(item.shape)} />
+          {item.details ? item.details.map(({ color, points }, index) => (
+            <polygon key={index} fill={color} points={polygonPoints(points)} />
+          )) : <path d={`M ${item.shape[0][0] * 100} 0 H -20`} stroke="#fff9" />}
+        </svg>
+      );
     }
 
-    // ============================================
-    // MAIN GAME COMPONENT
-    // ============================================
+    const MENU_SYMBOLS = {
+      play: 'M8 5v14l11-7z',
+      store: 'M3 9l9-6 9 6v12H3z M7 21v-8h10v8',
+      ranking: 'M3 20h18 M4 17v-4h4v4 M10 17V8h4v9 M16 17V4h4v13',
+      trophy: 'M8 3h8v7a4 4 0 0 1-8 0z M8 5H4v2a4 4 0 0 0 4 4 M16 5h4v2a4 4 0 0 1-4 4 M12 14v5 M8 21h8',
+      missions: 'M9 5H5v16h14V5h-4 M9 3h6v4H9z M8 13l2 2 5-5',
+      coin: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z M12 7v10 M9 9h5a2 2 0 1 1 0 4h-4a2 2 0 1 0 0 4h5',
+      music: 'M9 17V6l11-3v11 M9 17c0 1.7-1.5 3-3.5 3S2 19 2 17.5 3.5 15 5.5 15 9 16 9 17z M20 14c0 1.7-1.5 3-3.5 3S13 16 13 14.5 14.5 12 16.5 12 20 13 20 14z',
+      muted: 'M3 9v6h4l5 4V5L7 9z M16 9l5 6 M21 9l-5 6',
+      fullscreen: 'M8 3H3v5 M16 3h5v5 M21 16v5h-5 M3 16v5h5',
+      boost: 'M13 2 4 14h7l-1 8 10-12h-7z',
+      shield: 'M12 3l8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6z',
+      glider: 'M3 11a9 9 0 0 1 18 0H3z M3 11l9 9 9-9 M9 11l3 9 3-9',
+      tailwind: 'M3 8h12a2 2 0 1 0-2-2 M3 12h16a2 2 0 1 1-2 2 M3 16h8a2 2 0 1 1-2 2',
+      plane: 'M22 2 2 10l8 3 3 8z M10 13 22 2',
+      trail: 'M3 17c4 0 4-8 8-8s4 5 8 1l2-3 M18 7h3v3',
+      cooldown: 'M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
+      weather: 'M12 3c2 4 6 7 6 12a6 6 0 0 1-12 0c0-5 4-8 6-12z M9 15a3 3 0 0 0 3 3',
+    };
+
+    function MenuIcon({ name }) {
+      return <svg className="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d={MENU_SYMBOLS[name]} />
+      </svg>;
+    }
+
+    function flightEffects(state, now) {
+      const pickups = Object.entries(POWERUP_CONFIG).flatMap(([type, config]) => {
+        const effect = state.activePowerups[type];
+        if (effect?.charges > 0) {
+          return [{ icon: config.name.toLowerCase(), label: `${config.name}: ${effect.charges} charge`, color: config.color, charges: effect.charges }];
+        }
+        if (!(effect?.endTime > now)) return [];
+        const remaining = effect.endTime - now;
+        return [{
+          icon: config.name.toLowerCase(),
+          label: `${config.name}: ${Math.ceil(remaining / 1000)} seconds left`,
+          color: config.color,
+          fraction: Math.min(1, remaining / config.duration),
+        }];
+      });
+
+      const { equipped, owned } = state.hangar;
+      const loadout = Object.entries(HANGAR).flatMap(([category, catalog]) => {
+        const item = catalog.find(entry => entry.id === equipped[category]);
+        if (!item?.price || !owned[category].includes(item.id)) return [];
+        return [{ icon: category === 'perk' ? item.id : category, label: item.name, color: item.color || '#c4b5fd' }];
+      });
+      return { pickups, loadout };
+    }
+
+    function EffectGroup({ title, items }) {
+      if (!items.length) return null;
+      return (
+        <div className="effect-group" role="group" aria-label={title}>
+          <span className="effect-heading">{title}</span>
+          <div className="effect-icons">
+            {items.map(({ icon, label, color, fraction, charges }) => (
+              <span key={icon} className="effect-icon" role="img" aria-label={label} title={label} style={{ '--effect-color': color }}>
+                <MenuIcon name={icon} />
+                {fraction !== undefined && <span className="effect-timer" style={{ width: `${fraction * 100}%` }} />}
+                {charges !== undefined && <span className="effect-charge" aria-hidden="true">{charges}</span>}
+              </span>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // Render an original eight-bar ambient loop once and reuse its buffer.
+    function createMusicTrack(context, inFlight) {
+      const sampleRate = 22050;
+      const beat = inFlight ? 0.39 : 0.55;
+      const chords = inFlight
+        ? [[45, 52, 57, 60], [41, 48, 53, 57], [48, 55, 60, 64], [43, 50, 55, 59]]
+        : [[48, 55, 59, 64], [45, 52, 55, 60], [41, 48, 52, 55], [43, 50, 55, 59]];
+      const buffer = context.createBuffer(1, Math.round(32 * beat * sampleRate), sampleRate);
+      const track = buffer.getChannelData(0);
+      function note(midi, beatStart, beats, volume, bell) {
+        const frequency = 440 * 2 ** ((midi - 69) / 12);
+        const first = Math.round(beatStart * beat * sampleRate);
+        const length = Math.round(beats * beat * sampleRate);
+        for (let i = 0; i < length; i++) {
+          const t = i / sampleRate;
+          const envelope = Math.min(1, t / (bell ? 0.015 : 0.32), (length - i) / (sampleRate * 0.32));
+          const angle = 2 * Math.PI * frequency * t;
+          const tone = Math.sin(angle) + (bell ? 0.22 * Math.sin(angle * 2) : 0.13 * Math.sin(angle * 1.005));
+          track[(first + i) % track.length] += tone * envelope * volume * (bell ? Math.exp(-2.4 * t) : 1);
+        }
+      }
+      for (let bar = 0; bar < 8; bar++) {
+        const chord = chords[bar % chords.length];
+        chord.forEach(midi => note(midi, bar * 4, 4.5, 0.024, false));
+        const melody = bar < 4 ? [1, 3, 2, 1] : [2, 1, 3, 2];
+        melody.forEach((index, step) => note(chord[index] + 12, bar * 4 + step, 1.8, inFlight ? 0.065 : 0.09, true));
+        if (inFlight) {
+          for (const offset of [0, 0.75, 1.5, 2, 2.75, 3.5]) {
+            note(chord[0] - 12, bar * 4 + offset, 0.65, 0.075, true);
+          }
+        }
+      }
+      return buffer;
+    }
+
+    function createFlightSound(context, kind) {
+      const sampleRate = 22050;
+      const crash = kind === 'crash';
+      const duration = crash ? 0.75 : 0.26;
+      const buffer = context.createBuffer(1, Math.round(sampleRate * duration), sampleRate);
+      const samples = buffer.getChannelData(0);
+      let previousNoise = 0;
+      let phase = 0;
+      for (let index = 0; index < samples.length; index++) {
+        const time = index / sampleRate;
+        const progress = time / duration;
+        const noise = Math.random() * 2 - 1;
+        previousNoise += (noise - previousNoise) * (crash ? 0.10 : 0.45);
+        if (crash) {
+          phase += 2 * Math.PI * (42 + 110 * Math.exp(-time * 13)) / sampleRate;
+          const thump = 0.57 * Math.sin(phase) * Math.exp(-time * 9);
+          const rumble = 0.36 * previousNoise * Math.exp(-time * 5.5);
+          const crack = 0.17 * noise * Math.exp(-time * 33);
+          samples[index] = (thump + rumble + crack) * Math.min(1, time / 0.004, (1 - progress) * 10);
+        } else {
+          phase += 2 * Math.PI * (1700 - progress * 900) / sampleRate;
+          const squeal = 0.16 * Math.sin(phase) + 0.055 * Math.sin(phase * 1.73);
+          const grit = (noise - previousNoise) * 0.29;
+          samples[index] = (squeal + grit) * Math.sin(Math.PI * progress) ** 1.5;
+        }
+      }
+      return buffer;
+    }
+
+    function useGameAudio(scene) {
+      const [enabled, setEnabled] = useState(false);
+      const [alert, setAlert] = useState('');
+      const audio = useRef(null);
+      const buffers = useRef({});
+      const lastScrape = useRef(-Infinity);
+      const playingEffect = useRef(null);
+      const AudioEngine = window.AudioContext || window.webkitAudioContext;
+
+      async function toggle() {
+        if (enabled) {
+          playingEffect.current?.stop();
+          playingEffect.current = null;
+          setEnabled(false);
+          return;
+        }
+        if (!AudioEngine) return;
+        try {
+          audio.current ??= new AudioEngine();
+          await audio.current.resume();
+          setAlert('');
+          setEnabled(true);
+        } catch {
+          setAlert('Sound is unavailable. Try again.');
+        }
+      }
+
+      const playEffect = useCallback(kind => {
+        const context = audio.current;
+        if (!enabled || context?.state !== 'running') return;
+        if (kind === 'scrape') {
+          if (context.currentTime - lastScrape.current < 0.31) return;
+          lastScrape.current = context.currentTime;
+        }
+        playingEffect.current?.stop();
+        buffers.current[kind] ??= createFlightSound(context, kind);
+        const source = context.createBufferSource();
+        source.buffer = buffers.current[kind];
+        source.connect(context.destination);
+        source.onended = () => {
+          if (playingEffect.current === source) playingEffect.current = null;
+          source.disconnect();
+        };
+        playingEffect.current = source;
+        source.start();
+      }, [enabled]);
+
+      useEffect(() => {
+        if (!scene || !enabled || !audio.current) return;
+        const context = audio.current;
+        buffers.current[scene] ??= createMusicTrack(context, scene === 'flight');
+        const source = context.createBufferSource();
+        source.buffer = buffers.current[scene];
+        source.loop = true;
+        source.connect(context.destination);
+        source.start();
+        return () => {
+          source.stop();
+          source.disconnect();
+        };
+      }, [scene, enabled]);
+
+      useEffect(() => () => { audio.current?.close(); }, []);
+      return { enabled, toggle, alert, playEffect, supported: Boolean(AudioEngine) };
+    }
 
     function GameCanvas({ wrapperRef }) {
       const canvasRef = useRef(null);
@@ -2086,80 +2614,100 @@
       const stateRef = useRef(state);
       stateRef.current = state;
 
-      // Initialize canvas
+      const [viewport, setViewport] = useState({ width: 800, height: 600 });
+      const viewportRef = useRef(viewport);
+      const [fullscreen, setFullscreen] = useState(false);
+
       useEffect(() => {
         const canvas = canvasRef.current;
-        const ctx = canvas.getContext('2d');
-        const wrapper = wrapperRef?.current;
-        if (!wrapper) return;
+        const wrapper = wrapperRef.current;
+        ctxRef.current = canvas.getContext('2d');
 
-        ctxRef.current = ctx;
+        const resize = () => {
+          const { width: cssWidth, height: cssHeight } = wrapper.getBoundingClientRect();
+          if (!cssWidth || !cssHeight) return;
 
-        const dpr = window.devicePixelRatio || 1;
-        const initialWidth = wrapper.clientWidth;
-        const initialHeight = wrapper.clientHeight;
-        canvas.width = initialWidth * dpr;
-        canvas.height = initialHeight * dpr;
-        ctx.scale(dpr, dpr);
-
-        // Initialize world
-        const s = stateRef.current;
-        s.groundY = initialHeight - 80;
-        s.clouds = initClouds(initialWidth);
-        s.stars = initStars(initialWidth);
-        initObstacles(stateRef);
-        setState({ ...s });
-      }, [initClouds, initStars, initObstacles, setState]);
-
-      // Handle resize
-      useEffect(() => {
-        const handleResize = () => {
-          const canvas = canvasRef.current;
-          const wrapper = wrapperRef?.current;
-          if (!wrapper) return;
-
-          const newWidth = wrapper.clientWidth;
-          const newHeight = wrapper.clientHeight;
-
+          // Keep enough vertical flying room on short landscape screens.
+          const scale = Math.min(1, cssHeight / 480);
+          const width = cssWidth / scale;
+          const height = cssHeight / scale;
           const dpr = window.devicePixelRatio || 1;
-          canvas.width = newWidth * dpr;
-          canvas.height = newHeight * dpr;
-
-          const ctx = canvas.getContext('2d');
-          ctx.scale(dpr, dpr);
-          ctxRef.current = ctx;
-
-          const s = stateRef.current;
-          s.groundY = newHeight - 80;
-          if (!s.gameStarted && !s.gameOver) {
-            s.plane.y = newHeight / 2;
-            s.plane.x = 100;
+          const pixelWidth = Math.round(cssWidth * dpr);
+          const pixelHeight = Math.round(cssHeight * dpr);
+          if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+            canvas.width = pixelWidth;
+            canvas.height = pixelHeight;
           }
-          s.clouds = initClouds(newWidth);
-          s.stars = initStars(newWidth);
-          initObstacles(stateRef);
-          // Re-initialize wind zones and thermals for new width
-          s.windZones = [];
-          s.thermals = [];
-          s.nextGustTime = 0;
-          s.gusts = [];
-          spawnWindZones(stateRef, s.camera.x, newWidth);
-          setState({ ...s });
+
+          const previous = viewportRef.current;
+          const s = stateRef.current;
+          const ground = height - 80;
+          if (!s.groundY) {
+            s.groundY = ground;
+            s.plane.y = ground / 2;
+            initObstacles(stateRef);
+          } else if (ground !== s.groundY) {
+            const ratio = ground / s.groundY;
+            s.plane.y = Math.max(20, Math.min(ground - 10, s.plane.y * ratio));
+            for (const obstacle of s.obstacles) {
+              const halfGap = (obstacle.bottomY - obstacle.topHeight) / 2;
+              const center = (obstacle.topHeight + halfGap) * ratio;
+              const margin = halfGap + 28;
+              const fittedCenter = Math.max(margin, Math.min(ground - margin, center));
+              obstacle.topHeight = fittedCenter - halfGap;
+              obstacle.bottomY = fittedCenter + halfGap;
+              obstacle.bottomHeight = ground - obstacle.bottomY;
+            }
+            for (const powerup of s.powerups) powerup.y *= ratio;
+            s.groundY = ground;
+          }
+
+          if (!s.clouds.length || width !== previous.width) s.clouds = initClouds(width);
+          if (!s.stars.length || width !== previous.width) s.stars = initStars(width);
+          if (width !== previous.width || height !== previous.height) {
+            viewportRef.current = { width, height };
+            setViewport(viewportRef.current);
+          }
         };
 
-        window.addEventListener('resize', handleResize);
-        return () => window.removeEventListener('resize', handleResize);
-      }, [initClouds, initStars, initObstacles, spawnWindZones, setState]);
+        const fullscreenChanged = () => {
+          setFullscreen(document.fullscreenElement === wrapper);
+          resize();
+        };
+        const observer = new ResizeObserver(resize);
+        observer.observe(wrapper);
+        window.addEventListener('resize', resize);
+        window.visualViewport?.addEventListener('resize', resize);
+        document.addEventListener('fullscreenchange', fullscreenChanged);
+        resize();
 
-      // Get dimensions from wrapper for useGameLoop
-      const gameWidth = wrapperRef.current?.clientWidth || 800;
-      const gameHeight = wrapperRef.current?.clientHeight || 600;
+        return () => {
+          observer.disconnect();
+          window.removeEventListener('resize', resize);
+          window.visualViewport?.removeEventListener('resize', resize);
+          document.removeEventListener('fullscreenchange', fullscreenChanged);
+        };
+      }, [wrapperRef, initClouds, initStars, initObstacles]);
 
+      const toggleFullscreen = async () => {
+        try {
+          if (document.fullscreenElement === wrapperRef.current) {
+            await document.exitFullscreen();
+          } else {
+            await wrapperRef.current.requestFullscreen();
+          }
+        } catch {
+          // The game already fills the browser viewport if fullscreen is denied.
+        }
+      };
+
+      const [screen, setScreen] = useState('menu');
+      const audio = useGameAudio(screen === 'menu' ? 'menu' : screen === 'flight' && !state.gameOver ? 'flight' : null);
       const { startGame, doBoost, handleRestart } = useGameLoop(
         stateRef,
         setState,
-        gameWidth,
-        gameHeight,
+        viewport.width,
+        viewport.height,
         spawnObstaclePair,
         // New callbacks
         updatePowerups,
@@ -2167,10 +2715,113 @@
         spawnWeatherParticles,
         updateWeatherParticles,
         resetGame,
-        collectPowerup
+        collectPowerup,
+        audio.playEffect
       );
 
-      useInput(stateRef, startGame, doBoost, handleRestart);
+      const [missionsOpen, setMissionsOpen] = useState(false);
+      const [player, setPlayer] = useState(readPlayer);
+      const [username, setUsername] = useState(player.username);
+      const [scores, setScores] = useState([]);
+      const [scoreStatus, setScoreStatus] = useState('');
+      const [savingScore, setSavingScore] = useState(false);
+
+      const loadScores = useCallback(async (signal) => {
+        const response = await fetch('/api/scores', { signal });
+        if (!response.ok) throw new Error('Could not load the leaderboard.');
+        const data = await response.json();
+        setScores(data.scores);
+      }, []);
+
+      useEffect(() => {
+        if (screen !== 'scoreboard') return;
+        const controller = new AbortController();
+        setScoreStatus('Loading leaderboard…');
+        loadScores(controller.signal).then(() => {
+          if (!controller.signal.aborted) setScoreStatus('');
+        }).catch(error => {
+          if (!controller.signal.aborted) setScoreStatus(error.message);
+        });
+        return () => controller.abort();
+      }, [screen, loadScores]);
+
+      useEffect(() => {
+        if (!state.gameOver || !player.username) return;
+        submitScore(player, state.bestDistance).catch(error => setScoreStatus(error.message));
+      }, [state.gameOver, state.bestDistance, player]);
+
+      const saveUsername = async event => {
+        event.preventDefault();
+        if (savingScore) return;
+        const candidate = { ...player, username: username.trim() };
+        setSavingScore(true);
+        try {
+          // Persist the owner token before claiming a name so a reload can retry safely.
+          localStorage.setItem(PLAYER_KEY, JSON.stringify(player));
+          const saved = await submitScore(candidate, state.bestDistance);
+          const registered = { ...candidate, username: saved.username };
+          localStorage.setItem(PLAYER_KEY, JSON.stringify(registered));
+          setPlayer(registered);
+          setUsername(registered.username);
+          await loadScores();
+          setScoreStatus('Score saved.');
+        } catch (error) {
+          setScoreStatus(error.message);
+        } finally {
+          setSavingScore(false);
+        }
+      };
+      const [category, setCategory] = useState('plane');
+      const play = () => {
+        setMissionsOpen(false);
+        handleRestart();
+        startGame();
+        setScreen('flight');
+      };
+      const returnToMenu = () => {
+        handleRestart();
+        setScreen('menu');
+      };
+      const equip = (id) => {
+        const game = stateRef.current;
+        if (!equipHangarItem(game.hangar, category, id)) return;
+        saveHangar(game.hangar);
+        setState({ ...game });
+      };
+      const missionsButtonRef = useRef(null);
+      const closeMissions = () => {
+        setMissionsOpen(false);
+        missionsButtonRef.current?.focus();
+      };
+      useInput(stateRef, startGame, doBoost, play, missionsOpen || screen !== 'flight');
+
+      useEffect(() => {
+        let lastSaved = JSON.stringify(stateRef.current.daily);
+        const syncMissions = () => {
+          const game = stateRef.current;
+          const window = refreshMissionWindow(game);
+          const slot = `${window.date}:${window.set}`;
+          if (game.missionSlot !== slot) {
+            game.missionSlot = slot;
+            setState({ ...game });
+          }
+          const progress = JSON.stringify(game.daily);
+          if (progress === lastSaved) return;
+          try {
+            localStorage.setItem(DAILY_KEY, progress);
+            lastSaved = progress;
+          } catch {
+            // Keep the current session playable without storage.
+          }
+        };
+        const interval = setInterval(syncMissions, 1000);
+        window.addEventListener('pagehide', syncMissions);
+        return () => {
+          clearInterval(interval);
+          window.removeEventListener('pagehide', syncMissions);
+          syncMissions();
+        };
+      }, [setState]);
       useWind(stateRef);
 
       // Render loop
@@ -2182,38 +2833,29 @@
 
           if (!ctx || !canvas || !s) return;
 
-          // Get canvas dimensions (accounting for devicePixelRatio)
-          const dpr = window.devicePixelRatio || 1;
-          const width = canvas.width / dpr;
-          const height = canvas.height / dpr;
-
-          // Skip if canvas not yet sized
-          if (width === 0 || height === 0) {
-            requestAnimationFrame(render);
-            return;
-          }
-
-          // Apply screen shake
+          const { width, height } = viewportRef.current;
           ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
           if (s.screenShake > 0) {
             const shakeX = (Math.random() - 0.5) * s.screenShake * 2;
             const shakeY = (Math.random() - 0.5) * s.screenShake * 2;
             ctx.translate(shakeX, shakeY);
           }
 
-          ctx.clearRect(0, 0, width, height);
 
-          const colors = getTimeColors(s.timeOfDay, height, width);
+          const conditions = mixWeather(s.weather, s.weatherTarget, s.weatherTransitionProgress);
+          const colors = getWeatherColors(s.weather, s.weatherTarget, conditions.mix, getTimeColors(s.timeOfDay, height, width));
 
           // Render layers back to front
-          Sky({ ctx, width, height, timeOfDay: s.timeOfDay, camera: s.camera, isNight: colors.isNight });
+          Sky({ ctx, width, height, colors });
           Stars({ ctx, width, height, stars: s.stars, camera: s.camera, starAlpha: colors.starAlpha });
           Clouds({ ctx, width, clouds: s.clouds, camera: s.camera, cloudColor: colors.cloudColor, cloudOpacity: colors.cloudOpacity });
 
           // Wind streaks (after clouds, before obstacles)
           WindStreaks({
             ctx, width, height, camera: s.camera,
-            wind: s.wind, weather: s.weather, weatherTransitionProgress: s.weatherTransitionProgress,
+            wind: s.flightWindX, streakColor: lerpColor(WEATHER_DETAILS[s.weather].tint, WEATHER_DETAILS[s.weatherTarget].tint, conditions.mix),
             reducedMotion: s.reducedMotion
           });
 
@@ -2227,6 +2869,17 @@
 
           // Weather particles (rain, storm debris, fog)
           WeatherParticles({ ctx, particles: s.weatherParticles, camera: s.camera, width, height, reducedMotion: s.reducedMotion });
+
+          if (conditions.fog > 0) {
+            const fog = ctx.createLinearGradient(0, 0, 0, height);
+            fog.addColorStop(0, 'rgba(174, 194, 213, 0.08)');
+            fog.addColorStop(0.55, 'rgba(174, 194, 213, 0.48)');
+            fog.addColorStop(1, 'rgba(174, 194, 213, 0.66)');
+            ctx.globalAlpha = conditions.fog;
+            ctx.fillStyle = fog;
+            ctx.fillRect(0, 0, width, height);
+            ctx.globalAlpha = 1;
+          }
 
           // Gust indicators (above obstacles)
           GustIndicators({ ctx, gusts: s.gusts, camera: s.camera, width, height });
@@ -2242,20 +2895,9 @@
             plane: { ...s.plane, cameraX: s.camera.x, groundY: s.groundY },
             planeWidth: CONFIG.planeWidth,
             planeHeight: CONFIG.planeHeight,
-            colors,
             isNight: colors.isNight,
-            screenShake: s.screenShake,
             planeGlow: s.planeGlow,
-          });
-
-          // Powerup collection tooltip (on top of everything)
-          PowerupTooltip({
-            ctx,
-            powerupTooltip: s.powerupTooltip,
-            plane: { ...s.plane, cameraX: s.camera.x, groundY: s.groundY },
-            camera: s.camera,
-            width,
-            height,
+            planeStyle: HANGAR.plane.find(item => item.id === s.hangar.equipped.plane),
           });
 
           animationRef.current = requestAnimationFrame(render);
@@ -2265,145 +2907,260 @@
         return () => cancelAnimationFrame(animationRef.current);
       }, []);
 
-      // Weather name from type - show target weather during transition
-        const weatherNames = ['Clear', 'Rain', 'Storm', 'Fog'];
-        const weatherIcons = ['☀️', '🌧️', '⛈️', '🌫️'];
-        // During transition, show the target weather since that's what's visually blending in
-        const displayWeather = (state.weatherTransitionProgress > 0 && state.weatherTransitionProgress < 1)
-          ? state.weatherTarget
-          : state.weather;
-        const currentWeatherName = weatherNames[displayWeather] || 'Clear';
-        const currentWeatherIcon = weatherIcons[displayWeather] || '☀️';
+        const transitioning = state.weather !== state.weatherTarget;
+        const currentWeather = WEATHER_DETAILS[state.weather];
+        const forecast = transitioning && WEATHER_NAMES[state.weatherTarget];
 
-        // Active power-ups for HUD
-        const now = Date.now();
-        const activePowerups = [];
-        if (state.activePowerups[POWERUP_TYPES.BOOST]?.endTime > now) {
-          activePowerups.push({ type: POWERUP_TYPES.BOOST, endTime: state.activePowerups[POWERUP_TYPES.BOOST].endTime, config: POWERUP_CONFIG[POWERUP_TYPES.BOOST] });
-        }
-        if (state.activePowerups[POWERUP_TYPES.SHIELD]?.charges > 0) {
-          activePowerups.push({ type: POWERUP_TYPES.SHIELD, charges: state.activePowerups[POWERUP_TYPES.SHIELD].charges, config: POWERUP_CONFIG[POWERUP_TYPES.SHIELD] });
-        }
-        if (state.activePowerups[POWERUP_TYPES.GLIDER]?.endTime > now) {
-          activePowerups.push({ type: POWERUP_TYPES.GLIDER, endTime: state.activePowerups[POWERUP_TYPES.GLIDER].endTime, config: POWERUP_CONFIG[POWERUP_TYPES.GLIDER] });
-        }
-        if (state.activePowerups[POWERUP_TYPES.TAILWIND]?.endTime > now) {
-          activePowerups.push({ type: POWERUP_TYPES.TAILWIND, endTime: state.activePowerups[POWERUP_TYPES.TAILWIND].endTime, config: POWERUP_CONFIG[POWERUP_TYPES.TAILWIND] });
-        }
+        const effects = screen === 'flight' && !state.gameOver ? flightEffects(state, Date.now()) : null;
 
-        // Wind direction for compass (wind > 0 = right/tailwind, wind < 0 = left/headwind)
-        const windAngle = state.wind > 0 ? 90 : -90; // 90 = right, -90 = left
-        const windStrength = Math.abs(state.wind) * 100;
+        const stageIndex = stageIndexAt(state.distance);
+        const stage = FLIGHT_STAGES[stageIndex];
+        const nextStage = FLIGHT_STAGES[stageIndex + 1];
+        const rotation = missionWindow();
+        const daily = state.daily.date === rotation.date ? state.daily : readDailyMissions(rotation);
+        const activeStats = daily.sets[rotation.set];
+        const missions = missionsForSet(rotation.date, rotation.set);
+        const completedMissions = daily.sets.reduce((count, stats, set) =>
+          count + missionsForSet(rotation.date, set).filter(mission => missionComplete(mission, stats)).length, 0);
+        const rotationTime = rotation.next.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
-        // Get current canvas dimensions from wrapper for color calculations
-        const canvasWidth = wrapperRef?.current?.clientWidth || 800;
-        const canvasHeight = wrapperRef?.current?.clientHeight || 600;
-
-        // Compute weather colors for HUD (weather + time of day combined)
-        const timeColors = getTimeColors(state.timeOfDay, canvasHeight, canvasWidth);
-        const colors = getWeatherColors(state.weather, state.weatherTarget, state.weatherTransitionProgress, timeColors, canvasHeight, canvasWidth);
+        const equippedPlane = HANGAR.plane.find(item => item.id === state.hangar.equipped.plane);
+        const windStrength = Math.round(Math.abs(state.flightWindX) * 100);
+        const windLabel = windStrength < 3 ? 'Calm' : state.flightWindX > 0 ? 'Tailwind' : 'Headwind';
 
         return (
         <div className="game-wrapper" ref={wrapperRef}>
           <canvas ref={canvasRef} />
+          {document.fullscreenEnabled && (
+            <button className="fullscreen-btn" type="button" onClick={toggleFullscreen}>
+              <MenuIcon name="fullscreen" /> {fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+            </button>
+          )}
 
-          <div className="ui-layer">
+          {screen === 'flight' && !state.gameOver && audio.supported && (
+            <button className="fullscreen-btn missions-btn" type="button" onClick={audio.toggle}
+              aria-pressed={audio.enabled} title={audio.alert || undefined}>
+              <MenuIcon name={audio.enabled ? 'music' : 'muted'} /> Sound {audio.enabled ? 'on' : 'off'}
+            </button>
+          )}
+
+          {screen === 'flight' && state.gameOver && (
+            <button ref={missionsButtonRef} className="fullscreen-btn missions-btn" type="button" onClick={() => setMissionsOpen(true)}>
+              Daily missions · {completedMissions}/6
+            </button>
+          )}
+
+          {screen === 'menu' && (
+            <div className="hangar-screen menu-screen" aria-hidden={missionsOpen || undefined}>
+              <div className="flight-menu">
+                <div className="menu-top">
+                  <span className="menu-wallet"><MenuIcon name="coin" />{state.hangar.coins.toLocaleString()} coins</span>
+                  {audio.supported && (
+                    <button type="button" onClick={audio.toggle} aria-pressed={audio.enabled}>
+                      <MenuIcon name={audio.enabled ? 'music' : 'muted'} /> Sound {audio.enabled ? 'on' : 'off'}
+                    </button>
+                  )}
+                </div>
+                {audio.alert && <p role="status">{audio.alert}</p>}
+                <div className="menu-layout">
+                  <div>
+                    <h1>Paper Plane</h1>
+                    <p className="menu-best">Best flight · {state.bestDistance.toLocaleString()}m</p>
+                    <p className="menu-controls">Tap, click, or press ↑ to boost through the gaps.</p>
+                    <nav className="menu-actions" aria-label="Main menu">
+                      <button className="menu-play" type="button" onClick={play}><MenuIcon name="play" /> Play</button>
+                      <button type="button" onClick={() => setScreen('store')}><MenuIcon name="store" /> Hangar Store</button>
+                      <button type="button" onClick={() => setScreen('scoreboard')}><MenuIcon name="ranking" /> Leaderboard</button>
+                      <button type="button" onClick={() => setScreen('trophies')}><MenuIcon name="trophy" /> Trophies · {state.hangar.trophies.length}</button>
+                      <button ref={missionsButtonRef} type="button" onClick={() => setMissionsOpen(true)}>
+                        <MenuIcon name="missions" /> Daily Missions · {completedMissions}/6
+                      </button>
+                    </nav>
+                  </div>
+                  <figure className="menu-plane-preview">
+                    <div className="menu-hero">
+                      <PlanePreview item={equippedPlane} />
+                    </div>
+                    <figcaption className="menu-airframe">{equippedPlane.name} · Equipped</figcaption>
+                  </figure>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {screen === 'scoreboard' && (
+            <div className="hangar-screen">
+              <section className="store-content">
+                <button type="button" onClick={() => setScreen('menu')}>Main Menu</button>
+                <h1>Leaderboard</h1>
+                <p className="store-description">Save a username to post your best flight. Your name and distance appear on the public leaderboard.</p>
+                <form className="score-form" onSubmit={saveUsername}>
+                  <label>Username
+                    <input value={username} onChange={event => setUsername(event.target.value)} required minLength={3} maxLength={20} pattern="[A-Za-z0-9][A-Za-z0-9_\-]{2,19}" autoComplete="nickname" />
+                  </label>
+                  <button type="submit" disabled={savingScore}>{savingScore ? 'Saving…' : 'Save and Post Best'}</button>
+                </form>
+                <p className="score-status" role="status">{scoreStatus}</p>
+                {scores.length ? (
+                  <table className="score-table">
+                    <thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Best flight</th></tr></thead>
+                    <tbody>{scores.map(({ username: name, distance }, index) => (
+                      <tr key={name} className={name === player.username ? 'own-score' : undefined}>
+                        <td>{index + 1}</td><td>{name}</td><td>{distance.toLocaleString()}m</td>
+                      </tr>
+                    ))}</tbody>
+                  </table>
+                ) : !scoreStatus && <p>Finished flights will appear here once players post a score.</p>}
+              </section>
+            </div>
+          )}
+
+          {screen === 'trophies' && (
+            <div className="hangar-screen">
+              <section className="store-content">
+                <button type="button" onClick={() => setScreen('menu')}>Main Menu</button>
+                <h1>Trophies</h1>
+                <p className="store-description">Complete all three missions from the set you launched with in one flight. Your first flight of the day earns gold if you succeed, and your second earns silver. Your first two purchases of planes costing 250 coins or more earn gold and silver respectively.</p>
+                <ul className="trophy-list">
+                  {state.hangar.trophies.slice().reverse().map(({ medal, title, date }, index) => (
+                    <li key={index}><strong className={medal === 'Gold' ? 'gold-trophy' : 'silver-trophy'}>{medal} trophy</strong><span>{title} · {date}</span></li>
+                  ))}
+                </ul>
+                {!state.hangar.trophies.length && <p>No trophies earned yet.</p>}
+              </section>
+            </div>
+          )}
+
+          {screen === 'store' && (
+            <div className="hangar-screen store-screen">
+              <section className="store-content" aria-labelledby="store-title">
+                <header className="store-header">
+                  <button type="button" onClick={() => setScreen('menu')}>Main Menu</button>
+                  <span className="menu-wallet" aria-live="polite">{state.hangar.coins} coins</span>
+                </header>
+                <h1 id="store-title">Hangar Store</h1>
+                <p className="store-description">Earn 1 coin per 5m flown and 50 coins per daily mission. Rewards are paid after each flight.</p>
+                <div className="store-tabs" aria-label="Store categories">
+                  {Object.entries({ plane: 'Planes', trail: 'Trails', perk: 'Perks' }).map(([key, label]) => (
+                    <button key={key} type="button" aria-pressed={category === key} onClick={() => setCategory(key)}>{label}</button>
+                  ))}
+                </div>
+                <div className="store-grid">
+                  {HANGAR[category].map(item => {
+                    const owned = state.hangar.owned[category].includes(item.id);
+                    const equipped = state.hangar.equipped[category] === item.id;
+                    return (
+                      <article className="store-item" key={item.id}>
+                        {category === 'plane' && <PlanePreview item={item} />}
+                        {category === 'trail' && <div aria-hidden="true" className="store-trail" style={{ '--trail-color': item.color }} />}
+                        <h2>{item.name}</h2>
+                        {category === 'plane' && item.price >= TROPHY_HIGH_TIER_PRICE && <p>Higher tier</p>}
+                        {item.description && <p>{item.description}</p>}
+                        <button type="button" disabled={equipped || (!owned && state.hangar.coins < item.price)}
+                          onClick={() => equip(item.id)} aria-label={`${equipped ? 'Equipped' : owned ? 'Equip' : 'Buy'} ${item.name}`}>
+                          {equipped ? 'Equipped' : owned ? 'Equip' : `Buy · ${item.price} coins`}
+                        </button>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            </div>
+          )}
+
+          <div className="ui-layer" style={{ zIndex: missionsOpen ? 35 : undefined }}>
+            {screen === 'flight' && <div className="flight-hud">
             <div className="hud">
               <div className="stat-card">
                 <div className="stat-label">Distance</div>
                 <div className="stat-value accent">{state.distance}m</div>
+                <div className="stat-detail">Best {state.bestDistance}m</div>
               </div>
               <div className="stat-card">
-                <div className="stat-label">Best</div>
-                <div className="stat-value warn">{state.bestDistance}m</div>
+                <div className="stat-label">Stage {stageIndex + 1}/{FLIGHT_STAGES.length}</div>
+                <div className="stage-name" aria-live="polite">{stage.name}</div>
+                <div className="stat-detail">{nextStage ? `${nextStage.distance - state.distance}m to next` : 'Final stage'}</div>
+                {nextStage && (
+                  <progress className="weather-progress" aria-label="Progress to next stage" max={nextStage.distance - stage.distance} value={state.distance - stage.distance} />
+                )}
               </div>
-              <div className="stat-card weather-card">
+              <div className="stat-card weather-card" style={{ '--weather-tint': currentWeather.tint }}>
                 <div className="stat-label">Weather</div>
-                <div className="stat-value weather-chip" style={{ background: `linear-gradient(135deg, ${colors.skyTop}, ${colors.skyMid})` }}>
-                  <span className="weather-icon">{currentWeatherIcon}</span>
-                  <span className="weather-name">{currentWeatherName}</span>
-                  {state.weatherTransitionProgress > 0 && state.weatherTransitionProgress < 1 && (
-                    <span className="weather-transition" style={{ opacity: state.weatherTransitionProgress }}>⇄</span>
-                  )}
+                <div className="weather-reading" aria-live="polite">
+                  <span aria-hidden="true">{WEATHER_ICONS[state.weather]}</span>
+                  {WEATHER_NAMES[state.weather]}
                 </div>
+                <div className="stat-detail">{forecast ? `${forecast} moving in` : currentWeather.effect}</div>
+                {transitioning && (
+                  <progress className="weather-progress" aria-label={`${forecast} moving in`} max="1" value={state.weatherTransitionProgress} />
+                )}
               </div>
               <div className="stat-card wind-card">
                 <div className="stat-label">Wind</div>
-                <div className="stat-value wind-compass">
-                  <div className="compass-rose">
-                    <span className="compass-label">N</span>
-                    <span className="compass-label">E</span>
-                    <span className="compass-label">S</span>
-                    <span className="compass-label">W</span>
-                    <span
-                      className="wind-needle"
-                      style={{
-                        transform: `rotate(${windAngle}deg)`,
-                        height: `${40 + windStrength * 0.3}px`,
-                        background: state.wind > 0 ? '#22c55e' : '#ef4444'
-                      }}
-                    />
-                  </div>
-                  <span className="wind-strength">{windStrength.toFixed(0)}</span>
-                </div>
+                <div className="wind-reading">{windLabel}</div>
+                <meter aria-label="Wind strength" min="0" max="100" value={Math.min(100, windStrength)} />
               </div>
             </div>
-
-            {/* Active Power-up Chips */}
-            {activePowerups.length > 0 && (
-              <div className="powerup-bar">
-                {activePowerups.map((p, i) => {
-                  const remaining = p.endTime ? Math.max(0, (p.endTime - now) / p.config.duration) : (p.charges || 0) / 1;
-                  return (
-                    <div key={i} className="powerup-chip" style={{ borderColor: p.config.color }}>
-                      <span className="powerup-icon" style={{ color: p.config.color }}>{p.config.symbol}</span>
-                      <span className="powerup-name">{Object.keys(POWERUP_TYPES).find(k => POWERUP_TYPES[k] === p.type)}</span>
-                      <div className="powerup-timer">
-                        <div className="powerup-timer-fill" style={{ width: `${remaining * 100}%`, background: p.config.color }} />
-                      </div>
-                    </div>
-                  )
-                })}
+            {effects && (effects.pickups.length > 0 || effects.loadout.length > 0) && (
+              <div className="flight-effects">
+                <EffectGroup title="Active" items={effects.pickups} />
+                <EffectGroup title="Equipped" items={effects.loadout} />
               </div>
             )}
+            </div>}
 
-            {/* Power-up Collection Notifications */}
-            {state.powerupNotifications && state.powerupNotifications.length > 0 && (
-              <div className="powerup-notifications">
-                {state.powerupNotifications.map((n, i) => (
-                  <div key={i} className="powerup-notification" style={{ animationDelay: `${i * 0.1}s` }}>
-                    <span className="notification-icon">{n.config.symbol}</span>
-                    <span className="notification-text">POWER-UP: {Object.keys(POWERUP_TYPES).find(k => POWERUP_TYPES[k] === n.type)}</span>
+            {missionsOpen && (
+              <div className="missions-overlay">
+                <section className="missions-panel" role="dialog" aria-modal="true" aria-labelledby="missions-title"
+                  onKeyDown={event => {
+                    if (event.key === 'Escape') closeMissions();
+                    if (event.key === 'Tab') event.preventDefault();
+                  }}>
+                  <div className="missions-heading">
+                    <h2 id="missions-title">Daily missions</h2>
+                    <button type="button" autoFocus onClick={closeMissions}>Close</button>
                   </div>
-                ))}
+                  <p className="missions-note">{completedMissions} of 6 complete today · Set {rotation.set === 0 ? 'A' : 'B'} active · Next switch at {rotationTime}</p>
+                  <ul>
+                    {missions.map(mission => (
+                      <li key={mission.id}>
+                        {mission.goals.map(({ metric, target }) => {
+                          const progress = activeStats[metric];
+                          const suffix = metric === 'total' || metric === 'best' ? 'm' : '';
+                          return (
+                            <div className="mission-goal" key={metric}>
+                              <div className="mission-row">
+                                <span>{METRIC_LABELS[metric]} {target.toLocaleString()}{suffix}</span>
+                                <span>{progress >= target ? 'Complete' : `${progress}/${target}${suffix}`}</span>
+                              </div>
+                              <progress aria-label={METRIC_LABELS[metric]} max={target} value={Math.min(progress, target)} />
+                            </div>
+                          );
+                        })}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               </div>
             )}
 
-            {!state.gameStarted && !state.gameOver && (
-              <div className="instructions">
-                Press <kbd>↑</kbd> or tap to start. Tap/click or <kbd>↑</kbd> to boost. Avoid trees!
-                <br />
-                <span className="instructions-hint">Collect: ⚡ Boost | 🛡 Shield | 🪂 Glider | 💨 Tailwind</span>
-              </div>
-            )}
-
-            {state.gameOver && (
+            {screen === 'flight' && state.gameOver && (
               <div className="game-over-overlay visible">
                 <div className="game-over-content">
-                  <div className="game-over-icon">🛩️</div>
+                  <div className="game-over-icon"><PlanePreview item={equippedPlane} /></div>
                   <h2 className="game-over-title">Flight Ended</h2>
-                  <p className="game-over-subtitle">Your paper plane crashed into a tree</p>
+                  <p className="game-over-subtitle">{state.flightCoins} coins earned</p>
                   <div className="final-distance">{state.distance}m</div>
-                  <div className="best-distance {state.newRecord ? 'new-record' : ''}">
+                  <div className={`best-distance ${state.newRecord ? 'new-record' : ''}`}>
                     {state.newRecord ? '🎉 New Record!' : `Best: ${state.bestDistance}m`}
                   </div>
                   <button
-                    className="restart-btn"
-                    onClick={handleRestart}
-                    autoFocus
+                    onClick={play}
+                    autoFocus={!missionsOpen}
                   >
                     Play Again
                   </button>
+                  <button className="result-menu" type="button" onClick={returnToMenu}>Main Menu</button>
                 </div>
               </div>
             )}
@@ -2411,8 +3168,7 @@
 
           {/* Footer: version and credits */}
           <div className="game-footer">
-            <span className="footer-left">created by SAGEKING</span>
-            <span className="footer-right">v1.0.0</span>
+            <span className="footer-left">SAGE STUDIOS</span>
           </div>
         </div>
       );
